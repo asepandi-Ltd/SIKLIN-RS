@@ -58,7 +58,6 @@ export default function GrafikCapaianPage() {
   const [selectedTahun, setSelectedTahun] = useState(2026);
   const [selectedUnit, setSelectedUnit] = useState("Semua Unit");
   const [selectedFrekuensi, setSelectedFrekuensi] = useState<string>("Semua Frekuensi");
-  const [selectedIndikatorDetail, setSelectedIndikatorDetail] = useState<string>("Semua Indikator");
 
   // Tab View for Multi-Metric Breakdown (Default: Semua Metrik agar seluruh indikator tampil)
   const [activeMetricTab, setActiveMetricTab] = useState<'Semua' | 'Persentase' | 'Jumlah' | 'Durasi'>('Semua');
@@ -127,12 +126,10 @@ export default function GrafikCapaianPage() {
   const countInds = baseInds.filter(i => getJenisPengukuran(i) === 'Jumlah');
   const durationInds = baseInds.filter(i => getJenisPengukuran(i) === 'Durasi');
 
-  // Filter indicators for active metric tab & specific indicator selector
+  // Filter indicators for active metric tab
   const filteredInds = baseInds.filter(ind => {
     const jenis = getJenisPengukuran(ind);
-    const matchesTab = activeMetricTab === 'Semua' || jenis === activeMetricTab;
-    const matchesIndDetail = selectedIndikatorDetail === "Semua Indikator" || ind.id === selectedIndikatorDetail;
-    return matchesTab && matchesIndDetail;
+    return activeMetricTab === 'Semua' || jenis === activeMetricTab;
   });
 
   const filteredIndIds = filteredInds.map(i => i.id);
@@ -502,7 +499,7 @@ export default function GrafikCapaianPage() {
             </p>
           </div>
 
-          {/* Quick Year & Division Selectors */}
+          {/* Quick Year Selector */}
           <div className="flex flex-wrap items-center gap-2">
             <select
               value={selectedTahun}
@@ -511,20 +508,6 @@ export default function GrafikCapaianPage() {
             >
               {[2024, 2025, 2026, 2027, 2028].map(y => (
                 <option key={y} value={y}>Tahun {y}</option>
-              ))}
-            </select>
-
-            <select
-              value={selectedUnit}
-              onChange={(e) => {
-                setSelectedUnit(e.target.value);
-                setSelectedIndikatorDetail("Semua Indikator");
-              }}
-              className="px-3.5 py-2 bg-slate-50 border border-gray-200 rounded-xl text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#00A8A8]"
-            >
-              <option value="Semua Unit">Semua Unit</option>
-              {allUnits.map(unit => (
-                <option key={unit} value={unit}>{unit}</option>
               ))}
             </select>
           </div>
@@ -539,10 +522,7 @@ export default function GrafikCapaianPage() {
           <div className="flex flex-wrap gap-1.5">
             <button
               type="button"
-              onClick={() => {
-                setSelectedUnit("Semua Unit");
-                setSelectedIndikatorDetail("Semua Indikator");
-              }}
+              onClick={() => setSelectedUnit("Semua Unit")}
               className={`px-3 py-1.5 rounded-xl text-[11px] font-bold transition-all cursor-pointer ${
                 selectedUnit === "Semua Unit"
                   ? "bg-teal-600 text-white shadow-sm"
@@ -558,10 +538,7 @@ export default function GrafikCapaianPage() {
                 <button
                   key={unit}
                   type="button"
-                  onClick={() => {
-                    setSelectedUnit(unit);
-                    setSelectedIndikatorDetail("Semua Indikator");
-                  }}
+                  onClick={() => setSelectedUnit(unit)}
                   className={`px-3 py-1.5 rounded-xl text-[11px] font-bold transition-all cursor-pointer ${
                     isActive
                       ? "bg-teal-600 text-white shadow-sm"
@@ -575,7 +552,7 @@ export default function GrafikCapaianPage() {
           </div>
         </div>
 
-        {/* Secondary Filters (Frekuensi, Indikator Spesifik) */}
+        {/* Secondary Filters (Frekuensi) */}
         <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-3 text-xs">
           <div className="flex items-center gap-1.5 font-extrabold text-slate-400 uppercase tracking-wider text-[10px]">
             <Filter size={13} className="text-teal-600" />
@@ -594,24 +571,6 @@ export default function GrafikCapaianPage() {
             <option value="Semester">Semester (Sem 1 - 2)</option>
             <option value="Tahunan">Tahunan</option>
           </select>
-
-          {/* Specific Indicator Filter */}
-          {selectedUnit !== "Semua Unit" && (
-            <select
-              value={selectedIndikatorDetail}
-              onChange={(e) => setSelectedIndikatorDetail(e.target.value)}
-              className="px-3 py-1.5 bg-teal-50/70 border border-teal-200 rounded-lg font-bold text-teal-900 outline-none max-w-sm truncate"
-            >
-              <option value="Semua Indikator">-- Tampilkan Seluruh Indikator {selectedUnit} ({baseInds.filter(i => activeMetricTab === 'Semua' || getJenisPengukuran(i) === activeMetricTab).length} KPI) --</option>
-              {baseInds
-                .filter(i => i.unit === selectedUnit && i.status && (activeMetricTab === 'Semua' || getJenisPengukuran(i) === activeMetricTab))
-                .map(i => (
-                  <option key={i.id} value={i.id}>
-                    {i.kode} - {i.nama} ({i.satuan || '%'})
-                  </option>
-                ))}
-            </select>
-          )}
         </div>
       </div>
 
@@ -676,10 +635,7 @@ export default function GrafikCapaianPage() {
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => {
-              setActiveMetricTab('Semua');
-              setSelectedIndikatorDetail("Semua Indikator");
-            }}
+            onClick={() => setActiveMetricTab('Semua')}
             className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
               activeMetricTab === 'Semua' 
                 ? 'bg-teal-600 text-white shadow-xs' 
@@ -692,10 +648,7 @@ export default function GrafikCapaianPage() {
 
           <button
             type="button"
-            onClick={() => {
-              setActiveMetricTab('Persentase');
-              setSelectedIndikatorDetail("Semua Indikator");
-            }}
+            onClick={() => setActiveMetricTab('Persentase')}
             className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
               activeMetricTab === 'Persentase' 
                 ? 'bg-teal-600 text-white shadow-xs' 
@@ -708,10 +661,7 @@ export default function GrafikCapaianPage() {
 
           <button
             type="button"
-            onClick={() => {
-              setActiveMetricTab('Jumlah');
-              setSelectedIndikatorDetail("Semua Indikator");
-            }}
+            onClick={() => setActiveMetricTab('Jumlah')}
             className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
               activeMetricTab === 'Jumlah' 
                 ? 'bg-teal-600 text-white shadow-xs' 
@@ -724,10 +674,7 @@ export default function GrafikCapaianPage() {
 
           <button
             type="button"
-            onClick={() => {
-              setActiveMetricTab('Durasi');
-              setSelectedIndikatorDetail("Semua Indikator");
-            }}
+            onClick={() => setActiveMetricTab('Durasi')}
             className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
               activeMetricTab === 'Durasi' 
                 ? 'bg-teal-600 text-white shadow-xs' 
@@ -807,10 +754,7 @@ export default function GrafikCapaianPage() {
                     </div>
                     <button
                       type="button"
-                      onClick={() => {
-                        setSelectedUnit(unitName);
-                        setSelectedIndikatorDetail("Semua Indikator");
-                      }}
+                      onClick={() => setSelectedUnit(unitName)}
                       className="text-[11px] font-bold text-teal-600 hover:text-teal-800 hover:underline cursor-pointer"
                     >
                       Fokus Unit Ini &rarr;
