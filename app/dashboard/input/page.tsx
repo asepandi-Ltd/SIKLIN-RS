@@ -106,10 +106,28 @@ export default function InputDataPage() {
     7: "Juli", 8: "Agustus", 9: "September", 10: "Oktober", 11: "November", 12: "Desember"
   };
 
+  const fullMonthsList = [
+    { num: 1, name: "Januari", short: "Jan" },
+    { num: 2, name: "Februari", short: "Feb" },
+    { num: 3, name: "Maret", short: "Mar" },
+    { num: 4, name: "April", short: "Apr" },
+    { num: 5, name: "Mei", short: "Mei" },
+    { num: 6, name: "Juni", short: "Jun" },
+    { num: 7, name: "Juli", short: "Jul" },
+    { num: 8, name: "Agustus", short: "Agu" },
+    { num: 9, name: "September", short: "Sep" },
+    { num: 10, name: "Oktober", short: "Okt" },
+    { num: 11, name: "November", short: "Nov" },
+    { num: 12, name: "Desember", short: "Des" }
+  ];
+
   const unitsList = [
     "Laboratorium", "Farmasi", "Rekam Medis", "Radiologi", "Mutu", "Gizi",
     "IT Rumah Sakit / ITRS", "IPSRS", "CSSD & Laundry", "Humas dan Pemasaran", "Kesehatan Lingkungan"
   ];
+
+  const allActiveUnits = Array.from(new Set(indikatorList.filter(i => i.status).map(ind => ind.unit)));
+  const heatmapUnits = allActiveUnits.length > 0 ? allActiveUnits : unitsList;
 
   // Filter indicators based on selected unit
   const filteredIndikators = indikatorList.filter(ind => ind.unit === selectedUnit && ind.status);
@@ -418,8 +436,26 @@ export default function InputDataPage() {
     return true;
   }).sort((a, b) => b.tahun - a.tahun || b.bulan - a.bulan);
 
+  // Heatmap Kepatuhan Pelaporan Unit Kerja (Januari - Desember)
+  const getComplianceInfo = (unit: string, month: number) => {
+    const unitInds = indikatorList.filter(i => isSameUnit(i.unit, unit) && i.status);
+    if (unitInds.length === 0) return { status: 'neutral' as const, submitted: 0, total: 0 };
+    const unitIndIds = unitInds.map(i => i.id);
+    const submitted = capaianList.filter(c =>
+      unitIndIds.includes(c.indikator_id) &&
+      c.bulan === month &&
+      Number(c.tahun) === Number(tahun) &&
+      c.status_submit === 'Submitted'
+    );
+    const uniqueSubmitted = new Set(submitted.map(c => c.indikator_id)).size;
+    if (uniqueSubmitted >= unitInds.length) return { status: 'complete' as const, submitted: uniqueSubmitted, total: unitInds.length };
+    if (uniqueSubmitted > 0) return { status: 'partial' as const, submitted: uniqueSubmitted, total: unitInds.length };
+    return { status: 'none' as const, submitted: 0, total: unitInds.length };
+  };
+
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 font-sans">
+    <div className="space-y-6 font-sans">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
       
       {/* Input Form Column */}
       <div className="lg:col-span-7 bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden p-5 sm:p-6 space-y-6">
@@ -983,6 +1019,118 @@ export default function InputDataPage() {
         <div className="mt-4 pt-4 border-t text-[11px] font-semibold text-slate-400 flex justify-between items-center bg-slate-50/20 px-1">
           <span>Pengisian: {userHistoryList.length} total</span>
           <span>Selesai (Submit): {userHistoryList.filter(c => c.status_submit === 'Submitted').length}</span>
+        </div>
+      </div>
+      </div>
+
+      {/* Heatmap Kepatuhan Penginputan 12 Bulan Penuh (Januari - Desember) */}
+      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 sm:p-6">
+        <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 className="font-extrabold text-slate-800 text-sm">
+              Heatmap Kepatuhan Pelaporan Unit Kerja (Januari – Desember)
+            </h3>
+            <p className="text-[10px] text-slate-400 font-bold uppercase mt-0.5">
+              Pemetaan status pengisian data realisasi 12 bulan penuh tahun {tahun}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 text-[10px] font-bold uppercase text-slate-500">
+            <span className="flex items-center gap-1">
+              <span className="w-2.5 h-2.5 rounded bg-green-100 border border-green-300 inline-block" /> Lengkap
+            </span>
+            <span className="flex items-center gap-1">
+              <span className="w-2.5 h-2.5 rounded bg-amber-100 border border-amber-300 inline-block" /> Sebagian
+            </span>
+            <span className="flex items-center gap-1">
+              <span className="w-2.5 h-2.5 rounded bg-red-100 border border-red-300 inline-block" /> Belum
+            </span>
+            <select
+              value={tahun}
+              onChange={(e) => setTahun(Number(e.target.value))}
+              className="ml-1 px-2.5 py-1 bg-slate-50 border border-gray-200 rounded-lg text-[11px] font-bold text-slate-700 outline-none focus:ring-2 focus:ring-[#00A8A8]"
+            >
+              {[2024, 2025, 2026, 2027, 2028].map(y => (
+                <option key={y} value={y}>Tahun {y}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse min-w-[850px]">
+            <thead>
+              <tr className="bg-slate-50 border-b border-gray-100 text-[10px] uppercase tracking-widest text-slate-400 font-extrabold">
+                <th className="p-3 pl-4">Unit Kerja Penunjang</th>
+                {fullMonthsList.map(m => (
+                  <th
+                    key={m.num}
+                    className={`p-3 text-center ${m.num === Number(bulan) ? 'text-teal-700 bg-teal-50/70' : ''}`}
+                  >
+                    {m.short}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100 text-xs">
+              {heatmapUnits.map(unit => {
+                const isSelectedRow = isSameUnit(unit, selectedUnit);
+                return (
+                  <tr
+                    key={unit}
+                    className={`transition-colors ${isSelectedRow ? 'bg-teal-50/30 hover:bg-teal-50/60' : 'hover:bg-slate-50/50'}`}
+                  >
+                    <td className="p-3 pl-4 font-bold text-slate-700 whitespace-nowrap flex items-center gap-2">
+                      <span>{unit}</span>
+                      {isSelectedRow && (
+                        <span className="px-1.5 py-0.5 text-[9px] font-black uppercase bg-teal-100 text-teal-700 rounded">
+                          Aktif
+                        </span>
+                      )}
+                    </td>
+                    {fullMonthsList.map(m => {
+                      const info = getComplianceInfo(unit, m.num);
+                      return (
+                        <td
+                          key={m.num}
+                          className={`p-2.5 text-center ${m.num === Number(bulan) ? 'bg-teal-50/30' : ''}`}
+                        >
+                          {info.status === 'complete' ? (
+                            <span
+                              className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-green-100 text-green-700 font-black text-xs"
+                              title={`${unit} - ${m.name} ${tahun}: Lengkap (${info.submitted}/${info.total} KPI)`}
+                            >
+                              ✓
+                            </span>
+                          ) : info.status === 'partial' ? (
+                            <span
+                              className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-amber-100 text-amber-700 font-black text-xs"
+                              title={`${unit} - ${m.name} ${tahun}: Sebagian Terisi (${info.submitted}/${info.total} KPI)`}
+                            >
+                              ~
+                            </span>
+                          ) : info.status === 'neutral' ? (
+                            <span
+                              className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-slate-100 text-slate-400 text-xs"
+                              title={`${unit}: Tidak ada indikator aktif`}
+                            >
+                              -
+                            </span>
+                          ) : (
+                            <span
+                              className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-red-100 text-red-600 font-black text-xs"
+                              title={`${unit} - ${m.name} ${tahun}: Belum Melapor (0/${info.total} KPI)`}
+                            >
+                              ✕
+                            </span>
+                          )}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       </div>
     </div>

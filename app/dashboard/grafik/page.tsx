@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect } from "react";
 import { useAppStore, Indikator, Capaian, getJenisPengukuran } from "@/lib/store";
 import { 
   LineChart, 
@@ -20,22 +20,35 @@ import {
 } from "recharts";
 import { 
   TrendingUp, 
-  TrendingDown, 
-  Award, 
-  AlertTriangle, 
-  CheckCircle, 
-  XCircle, 
   Calendar, 
   Filter, 
-  Activity,
   Layers,
   Sparkles,
   Percent,
   Hash,
   Clock,
   BarChart3,
-  HelpCircle
+  Building2,
+  CheckCircle2,
+  Target
 } from "lucide-react";
+
+interface IndicatorChartPoint {
+  name: string;
+  fullName: string;
+  realisasi: number | null;
+  target: number;
+  status: 'Tercapai' | 'Mendekati Target' | 'Tidak Tercapai' | null;
+  numerator?: number;
+  denominator?: number;
+}
+
+const getStatusColor = (status?: string | null, fallback = '#00A8A8') => {
+  if (status === 'Tercapai') return '#10B981';
+  if (status === 'Mendekati Target') return '#F59E0B';
+  if (status === 'Tidak Tercapai') return '#EF4444';
+  return fallback;
+};
 
 export default function GrafikCapaianPage() {
   const { indikatorList, capaianList } = useAppStore();
@@ -47,8 +60,8 @@ export default function GrafikCapaianPage() {
   const [selectedFrekuensi, setSelectedFrekuensi] = useState<string>("Semua Frekuensi");
   const [selectedIndikatorDetail, setSelectedIndikatorDetail] = useState<string>("Semua Indikator");
 
-  // Tab View for Multi-Metric Breakdown (Tanpa "Semua Metrik")
-  const [activeMetricTab, setActiveMetricTab] = useState<'Persentase' | 'Jumlah' | 'Durasi'>('Persentase');
+  // Tab View for Multi-Metric Breakdown (Default: Semua Metrik agar seluruh indikator tampil)
+  const [activeMetricTab, setActiveMetricTab] = useState<'Semua' | 'Persentase' | 'Jumlah' | 'Durasi'>('Semua');
 
   useEffect(() => {
     setMounted(true);
@@ -114,10 +127,10 @@ export default function GrafikCapaianPage() {
   const countInds = baseInds.filter(i => getJenisPengukuran(i) === 'Jumlah');
   const durationInds = baseInds.filter(i => getJenisPengukuran(i) === 'Durasi');
 
-  // Filter indicators for active tab
+  // Filter indicators for active metric tab & specific indicator selector
   const filteredInds = baseInds.filter(ind => {
     const jenis = getJenisPengukuran(ind);
-    const matchesTab = jenis === activeMetricTab;
+    const matchesTab = activeMetricTab === 'Semua' || jenis === activeMetricTab;
     const matchesIndDetail = selectedIndikatorDetail === "Semua Indikator" || ind.id === selectedIndikatorDetail;
     return matchesTab && matchesIndDetail;
   });
@@ -133,59 +146,7 @@ export default function GrafikCapaianPage() {
   });
 
   // =========================================================================
-  // 1. Trend Bulanan (Januari - Desember) Berdasarkan Jenis Pengukuran
-  // =========================================================================
-
-  // A. Trend Persentase (%)
-  const percentTrendData = activeTimeline.map(m => {
-    const caps = filteredCapaians.filter(c => {
-      const ind = filteredInds.find(i => i.id === c.indikator_id);
-      return c.bulan === m.num && ind && getJenisPengukuran(ind) === 'Persentase';
-    });
-    const avg = caps.length > 0 
-      ? Math.round((caps.reduce((sum, curr) => sum + curr.capaian, 0) / caps.length) * 10) / 10
-      : null;
-    return {
-      name: m.short,
-      realisasi: avg,
-      target: 95
-    };
-  });
-
-  // B. Trend Jumlah (Kunjungan / Dokumen / Kegiatan / Kali) - Absolut
-  const countTrendData = activeTimeline.map(m => {
-    const caps = filteredCapaians.filter(c => {
-      const ind = filteredInds.find(i => i.id === c.indikator_id);
-      return c.bulan === m.num && ind && getJenisPengukuran(ind) === 'Jumlah';
-    });
-    const total = caps.length > 0 
-      ? Math.round(caps.reduce((sum, curr) => sum + curr.capaian, 0))
-      : null;
-    return {
-      name: m.short,
-      realisasi: total
-    };
-  });
-
-  // C. Trend Durasi (Menit)
-  const durationTrendData = activeTimeline.map(m => {
-    const caps = filteredCapaians.filter(c => {
-      const ind = filteredInds.find(i => i.id === c.indikator_id);
-      return c.bulan === m.num && ind && getJenisPengukuran(ind) === 'Durasi';
-    });
-    const avg = caps.length > 0 
-      ? Math.round((caps.reduce((sum, curr) => sum + curr.capaian, 0) / caps.length) * 10) / 10
-      : null;
-    return {
-      name: m.short,
-      realisasi: avg,
-      target: 60 // Standar acuan umum
-    };
-  });
-
-  // =========================================================================
-  // 2. Perbandingan Antar Unit Berdasarkan Persentase KPI yang Mencapai Target
-  // (Bukan rata-rata nilai mentah dari satuan yang campur aduk)
+  // 1. Perbandingan Antar Unit Berdasarkan Persentase KPI yang Mencapai Target
   // =========================================================================
   const unitPerformanceData = allUnits.map(unit => {
     const unitInds = indikatorList.filter(i => i.unit === unit && i.status);
@@ -201,12 +162,10 @@ export default function GrafikCapaianPage() {
     const totalMendekati = unitCaps.filter(c => c.status === 'Mendekati Target').length;
     const totalTidakTercapai = unitCaps.filter(c => c.status === 'Tidak Tercapai').length;
 
-    // Indeks Kinerja Berbasis Kepatuhan Target (% KPI Tercapai terhadap total laporan terkirim)
     const successRate = totalSubmitted > 0 
       ? Math.round((totalTercapai / totalSubmitted) * 100) 
       : 0;
 
-    // Indeks Skor Mutu Terbobot (Nilai 3 = Tercapai, 2 = Mendekati, 1 = Gagal)
     const weightedScore = totalSubmitted > 0
       ? Math.round((((totalTercapai * 3) + (totalMendekati * 2) + (totalTidakTercapai * 1)) / (totalSubmitted * 3)) * 100)
       : 0;
@@ -223,7 +182,7 @@ export default function GrafikCapaianPage() {
   }).sort((a, b) => b.successRate - a.successRate);
 
   // =========================================================================
-  // 3. Status KPI Pie Chart
+  // 2. Status KPI Pie Chart
   // =========================================================================
   const statusCounts = {
     Tercapai: filteredCapaians.filter(c => c.status === 'Tercapai').length,
@@ -238,25 +197,7 @@ export default function GrafikCapaianPage() {
   ].filter(d => d.value > 0);
 
   // =========================================================================
-  // 4. Heatmap Kepatuhan Penginputan 12 Bulan (Januari - Desember)
-  // =========================================================================
-  const getComplianceStatus = (unit: string, month: number) => {
-    const unitInds = indikatorList.filter(i => i.unit === unit && i.status);
-    if (unitInds.length === 0) return 'neutral';
-    const unitIndIds = unitInds.map(i => i.id);
-    const submitted = capaianList.filter(c => 
-      unitIndIds.includes(c.indikator_id) && 
-      c.bulan === month && 
-      Number(c.tahun) === Number(selectedTahun) && 
-      c.status_submit === 'Submitted'
-    );
-    if (submitted.length === unitInds.length) return 'complete'; // 100%
-    if (submitted.length > 0) return 'partial'; // Sebagian
-    return 'none'; // Belum ada
-  };
-
-  // =========================================================================
-  // 5. Leaderboard & Summary Analysis
+  // 3. Executive Summary Metrics
   // =========================================================================
   const topUnits = [...unitPerformanceData].filter(u => u.totalSubmitted > 0).slice(0, 3);
   const bottomUnits = [...unitPerformanceData].filter(u => u.totalSubmitted > 0 && u.successRate < 100).slice(-3).reverse();
@@ -291,6 +232,258 @@ export default function GrafikCapaianPage() {
     ? Math.round((overallSubmittedCount / overallExpectedCount) * 100)
     : 0;
 
+  // =========================================================================
+  // 4. Helper: Build Per-Indicator Trend Data & Card Renderer
+  // =========================================================================
+  const buildIndicatorTrend = (ind: Indikator) => {
+    const indCaps = capaianList.filter(
+      c => c.indikator_id === ind.id && Number(c.tahun) === Number(selectedTahun) && c.status_submit === 'Submitted'
+    );
+
+    const points: IndicatorChartPoint[] = activeTimeline.map(m => {
+      const cap = indCaps.find(c => Number(c.bulan) === m.num);
+      return {
+        name: m.short,
+        fullName: m.name,
+        realisasi: cap ? Number(cap.capaian) : null,
+        target: Number(ind.target),
+        status: cap ? cap.status : null,
+        numerator: cap?.numerator,
+        denominator: cap?.denominator
+      };
+    });
+
+    const reportedPoints = points.filter(p => p.realisasi !== null);
+    const tercapaiCount = reportedPoints.filter(p => p.status === 'Tercapai').length;
+    const latestPoint = reportedPoints.length > 0 ? reportedPoints[reportedPoints.length - 1] : null;
+    const jenis = getJenisPengukuran(ind);
+
+    const summaryValue = reportedPoints.length > 0
+      ? jenis === 'Jumlah'
+        ? Math.round(reportedPoints.reduce((acc, p) => acc + (p.realisasi || 0), 0) * 10) / 10
+        : Math.round((reportedPoints.reduce((acc, p) => acc + (p.realisasi || 0), 0) / reportedPoints.length) * 10) / 10
+      : null;
+
+    const maxDataVal = reportedPoints.reduce((max, p) => Math.max(max, p.realisasi || 0), 0);
+    const yMax = jenis === 'Persentase'
+      ? Math.max(100, Math.ceil(maxDataVal))
+      : Math.max(Math.ceil(Math.max(maxDataVal, Number(ind.target) || 0) * 1.2), 10);
+
+    return { points, reportedCount: reportedPoints.length, tercapaiCount, latestPoint, summaryValue, jenis, yMax };
+  };
+
+  // Group filtered indicators by unit for display
+  const unitsToDisplay = selectedUnit === "Semua Unit"
+    ? allUnits.filter(u => filteredInds.some(i => i.unit === u))
+    : [selectedUnit];
+
+  const disableAnimation = filteredInds.length > 12;
+
+  const renderIndicatorCard = (ind: Indikator) => {
+    const { points, reportedCount, tercapaiCount, latestPoint, summaryValue, jenis, yMax } = buildIndicatorTrend(ind);
+    const satuan = ind.satuan || (jenis === 'Persentase' ? '%' : jenis === 'Durasi' ? 'Menit' : '');
+    const targetPrefix = ind.arah_target === 'Semakin Rendah' ? '≤' : '≥';
+    const primaryStroke = jenis === 'Durasi' ? '#0284c7' : '#00A8A8';
+
+    const statusBadgeClass = !latestPoint
+      ? 'bg-slate-100 text-slate-500 border-slate-200'
+      : latestPoint.status === 'Tercapai'
+      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+      : latestPoint.status === 'Mendekati Target'
+      ? 'bg-amber-50 text-amber-700 border-amber-200'
+      : 'bg-red-50 text-red-700 border-red-200';
+
+    const jenisBadgeClass = jenis === 'Persentase'
+      ? 'bg-teal-50 text-teal-700'
+      : jenis === 'Jumlah'
+      ? 'bg-indigo-50 text-indigo-700'
+      : 'bg-sky-50 text-sky-700';
+
+    return (
+      <div
+        key={ind.id}
+        className="bg-white rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow p-5 flex flex-col justify-between min-w-0"
+      >
+        {/* Card Header */}
+        <div className="mb-3 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="px-2 py-0.5 rounded-md text-[10px] font-black bg-slate-100 text-slate-700 border border-slate-200">
+                {ind.kode}
+              </span>
+              <span className={`px-2 py-0.5 rounded-md text-[10px] font-black ${jenisBadgeClass}`}>
+                {jenis}
+              </span>
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50/70 text-emerald-700 border border-emerald-100">
+                <Target size={10} />
+                Target {targetPrefix} {ind.target}{satuan ? ` ${satuan}` : ''}
+              </span>
+            </div>
+
+            <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${statusBadgeClass}`}>
+              {latestPoint ? `${latestPoint.name}: ${latestPoint.realisasi}${satuan ? ` ${satuan}` : ''} (${latestPoint.status})` : 'Belum Ada Data'}
+            </span>
+          </div>
+
+          <h4 className="font-extrabold text-slate-800 text-xs sm:text-sm leading-snug line-clamp-2" title={ind.nama}>
+            {ind.nama}
+          </h4>
+        </div>
+
+        {/* Chart Area */}
+        <div className="h-52 w-full min-w-0">
+          {reportedCount === 0 ? (
+            <div className="h-full w-full rounded-xl bg-slate-50/70 border border-dashed border-slate-200 flex flex-col items-center justify-center text-center p-4">
+              <BarChart3 size={24} className="text-slate-300 mb-1.5" />
+              <p className="text-xs font-bold text-slate-400">Belum ada data realisasi submitted tahun {selectedTahun}</p>
+              <p className="text-[10px] text-slate-400 mt-0.5">Target standar: {targetPrefix} {ind.target} {satuan}</p>
+            </div>
+          ) : jenis === 'Jumlah' ? (
+            <ResponsiveContainer width="100%" height={208} minWidth={0}>
+              <BarChart data={points} margin={{ top: 10, right: 12, left: -10, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
+                <XAxis dataKey="name" stroke="#94a3b8" fontSize={10} tickLine={false} axisLine={false} fontWeight="bold" />
+                <YAxis stroke="#94a3b8" fontSize={10} tickLine={false} axisLine={false} domain={[0, yMax]} fontWeight="bold" />
+                <Tooltip
+                  content={({ active, payload }) => {
+                    if (!active || !payload || !payload.length) return null;
+                    const p = payload[0].payload as IndicatorChartPoint;
+                    return (
+                      <div className="bg-white border border-slate-200 shadow-lg rounded-xl p-2.5 text-[11px] space-y-1">
+                        <p className="font-black text-slate-800">{p.fullName} {selectedTahun}</p>
+                        <p className="text-slate-600">
+                          Realisasi: <strong className="text-teal-700">{p.realisasi !== null ? `${p.realisasi} ${satuan}` : '-'}</strong>
+                        </p>
+                        <p className="text-slate-500">
+                          Target: <strong>{targetPrefix} {p.target} {satuan}</strong>
+                        </p>
+                        {p.status && (
+                          <p className="font-bold" style={{ color: getStatusColor(p.status) }}>
+                            Status: {p.status}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  }}
+                />
+                <ReferenceLine
+                  y={Number(ind.target)}
+                  stroke="#10b981"
+                  strokeDasharray="4 4"
+                  strokeWidth={1.5}
+                />
+                <Bar
+                  dataKey="realisasi"
+                  name={`Realisasi (${satuan || 'Jumlah'})`}
+                  radius={[5, 5, 0, 0]}
+                  isAnimationActive={!disableAnimation}
+                >
+                  {points.map((entry, idx) => (
+                    <Cell key={`bar-${ind.id}-${idx}`} fill={getStatusColor(entry.status, '#0d9488')} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          ) : (
+            <ResponsiveContainer width="100%" height={208} minWidth={0}>
+              <LineChart data={points} margin={{ top: 10, right: 12, left: -10, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
+                <XAxis dataKey="name" stroke="#94a3b8" fontSize={10} tickLine={false} axisLine={false} fontWeight="bold" />
+                <YAxis
+                  stroke="#94a3b8"
+                  fontSize={10}
+                  tickLine={false}
+                  axisLine={false}
+                  domain={[0, yMax]}
+                  unit={jenis === 'Persentase' ? '%' : ''}
+                  fontWeight="bold"
+                />
+                <Tooltip
+                  content={({ active, payload }) => {
+                    if (!active || !payload || !payload.length) return null;
+                    const p = payload[0].payload as IndicatorChartPoint;
+                    return (
+                      <div className="bg-white border border-slate-200 shadow-lg rounded-xl p-2.5 text-[11px] space-y-1">
+                        <p className="font-black text-slate-800">{p.fullName} {selectedTahun}</p>
+                        <p className="text-slate-600">
+                          Realisasi: <strong className="text-teal-700">{p.realisasi !== null ? `${p.realisasi}${jenis === 'Persentase' ? '%' : ` ${satuan}`}` : '-'}</strong>
+                        </p>
+                        {p.numerator !== undefined && p.denominator !== undefined && (
+                          <p className="text-[10px] text-slate-400">
+                            Num/Denom: {p.numerator} / {p.denominator}
+                          </p>
+                        )}
+                        <p className="text-slate-500">
+                          Target: <strong>{targetPrefix} {p.target}{jenis === 'Persentase' ? '%' : ` ${satuan}`}</strong>
+                        </p>
+                        {p.status && (
+                          <p className="font-bold" style={{ color: getStatusColor(p.status) }}>
+                            Status: {p.status}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  }}
+                />
+                <ReferenceLine
+                  y={Number(ind.target)}
+                  stroke={jenis === 'Durasi' ? '#f59e0b' : '#10b981'}
+                  strokeDasharray="4 4"
+                  strokeWidth={1.5}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="realisasi"
+                  name={`Capaian (${satuan})`}
+                  stroke={primaryStroke}
+                  strokeWidth={2.5}
+                  connectNulls={true}
+                  isAnimationActive={!disableAnimation}
+                  dot={(props: any) => {
+                    const { cx, cy, payload } = props;
+                    if (cx === undefined || cy === undefined || payload?.realisasi === null) {
+                      return <g key={`empty-${props.index}`} />;
+                    }
+                    return (
+                      <circle
+                        key={`dot-${ind.id}-${props.index}`}
+                        cx={cx}
+                        cy={cy}
+                        r={4}
+                        fill={getStatusColor(payload.status, primaryStroke)}
+                        stroke="#ffffff"
+                        strokeWidth={1.5}
+                      />
+                    );
+                  }}
+                  activeDot={{ r: 6 }}
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          )}
+        </div>
+
+        {/* Mini Footer Stats */}
+        <div className="mt-3 pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[10px] font-bold text-slate-500">
+          <span className="flex items-center gap-1">
+            <Calendar size={11} className="text-teal-600" />
+            Terlaporkan: <strong className="text-slate-700">{reportedCount}/{activeTimeline.length}</strong> periode
+          </span>
+          <span className="flex items-center gap-1">
+            <CheckCircle2 size={11} className="text-emerald-600" />
+            Tercapai: <strong className="text-emerald-700">{tercapaiCount}</strong> periode
+          </span>
+          <span>
+            {jenis === 'Jumlah' ? 'Total Akumulasi:' : 'Rerata:'}{' '}
+            <strong className="text-slate-800">
+              {summaryValue !== null ? `${summaryValue}${jenis === 'Persentase' ? '%' : satuan ? ` ${satuan}` : ''}` : '-'}
+            </strong>
+          </span>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div className="space-y-6 font-sans">
       
@@ -305,7 +498,7 @@ export default function GrafikCapaianPage() {
               <h2 className="text-xl font-extrabold text-slate-800">Grafik Analisis & Performa Kinerja</h2>
             </div>
             <p className="text-xs text-slate-500 mt-1">
-              Visualisasi multi-dimensi (Persentase, Jumlah, Durasi) dengan perbandingan kinerja berbobot tahun {selectedTahun}
+              Visualisasi capaian tren kinerja seluruh indikator KPI per unit kerja tahun {selectedTahun}
             </p>
           </div>
 
@@ -337,11 +530,56 @@ export default function GrafikCapaianPage() {
           </div>
         </div>
 
+        {/* Quick Unit Selection Pills */}
+        <div className="pt-3 border-t border-slate-100 space-y-2">
+          <div className="flex items-center gap-1.5 font-extrabold text-slate-400 uppercase tracking-wider text-[10px]">
+            <Building2 size={13} className="text-teal-600" />
+            <span>Pilih Unit Kerja (Tampilkan Seluruh Indikator Unit):</span>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedUnit("Semua Unit");
+                setSelectedIndikatorDetail("Semua Indikator");
+              }}
+              className={`px-3 py-1.5 rounded-xl text-[11px] font-bold transition-all cursor-pointer ${
+                selectedUnit === "Semua Unit"
+                  ? "bg-teal-600 text-white shadow-sm"
+                  : "bg-slate-50 text-slate-600 hover:bg-slate-100 border border-slate-200"
+              }`}
+            >
+              Semua Unit ({indikatorList.filter(i => i.status).length})
+            </button>
+            {allUnits.map(unit => {
+              const count = indikatorList.filter(i => i.unit === unit && i.status).length;
+              const isActive = selectedUnit === unit;
+              return (
+                <button
+                  key={unit}
+                  type="button"
+                  onClick={() => {
+                    setSelectedUnit(unit);
+                    setSelectedIndikatorDetail("Semua Indikator");
+                  }}
+                  className={`px-3 py-1.5 rounded-xl text-[11px] font-bold transition-all cursor-pointer ${
+                    isActive
+                      ? "bg-teal-600 text-white shadow-sm"
+                      : "bg-slate-50 text-slate-600 hover:bg-slate-100 border border-slate-200"
+                  }`}
+                >
+                  {unit} <span className={`ml-0.5 text-[10px] ${isActive ? 'text-teal-100' : 'text-slate-400'}`}>({count})</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         {/* Secondary Filters (Frekuensi, Indikator Spesifik) */}
         <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-3 text-xs">
           <div className="flex items-center gap-1.5 font-extrabold text-slate-400 uppercase tracking-wider text-[10px]">
             <Filter size={13} className="text-teal-600" />
-            <span>Kategori Filter:</span>
+            <span>Filter Tambahan:</span>
           </div>
 
           {/* Frekuensi Filter */}
@@ -362,11 +600,11 @@ export default function GrafikCapaianPage() {
             <select
               value={selectedIndikatorDetail}
               onChange={(e) => setSelectedIndikatorDetail(e.target.value)}
-              className="px-3 py-1.5 bg-teal-50/70 border border-teal-200 rounded-lg font-bold text-teal-900 outline-none max-w-xs truncate"
+              className="px-3 py-1.5 bg-teal-50/70 border border-teal-200 rounded-lg font-bold text-teal-900 outline-none max-w-sm truncate"
             >
-              <option value="Semua Indikator">-- Semua Indikator {selectedUnit} ({activeMetricTab}) --</option>
+              <option value="Semua Indikator">-- Tampilkan Seluruh Indikator {selectedUnit} ({baseInds.filter(i => activeMetricTab === 'Semua' || getJenisPengukuran(i) === activeMetricTab).length} KPI) --</option>
               {baseInds
-                .filter(i => i.unit === selectedUnit && i.status && getJenisPengukuran(i) === activeMetricTab)
+                .filter(i => i.unit === selectedUnit && i.status && (activeMetricTab === 'Semua' || getJenisPengukuran(i) === activeMetricTab))
                 .map(i => (
                   <option key={i.id} value={i.id}>
                     {i.kode} - {i.nama} ({i.satuan || '%'})
@@ -433,137 +671,216 @@ export default function GrafikCapaianPage() {
         </div>
       </div>
 
-      {/* Tabs Pemisahan Berdasarkan Jenis Pengukuran */}
-      <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
-        <button
-          onClick={() => {
-            setActiveMetricTab('Persentase');
-            setSelectedIndikatorDetail("Semua Indikator");
-          }}
-          className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
-            activeMetricTab === 'Persentase' 
-              ? 'bg-teal-600 text-white shadow-xs' 
-              : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
-          }`}
-        >
-          <Percent size={14} />
-          <span>1. Persentase ({percentInds.length} KPI)</span>
-        </button>
+      {/* Tabs Filter Jenis Pengukuran */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setActiveMetricTab('Semua');
+              setSelectedIndikatorDetail("Semua Indikator");
+            }}
+            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+              activeMetricTab === 'Semua' 
+                ? 'bg-teal-600 text-white shadow-xs' 
+                : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
+            }`}
+          >
+            <Layers size={14} />
+            <span>Semua Metrik ({baseInds.length} KPI)</span>
+          </button>
 
-        <button
-          onClick={() => {
-            setActiveMetricTab('Jumlah');
-            setSelectedIndikatorDetail("Semua Indikator");
-          }}
-          className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
-            activeMetricTab === 'Jumlah' 
-              ? 'bg-teal-600 text-white shadow-xs' 
-              : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
-          }`}
-        >
-          <Hash size={14} />
-          <span>2. Jumlah / Absolut ({countInds.length} KPI)</span>
-        </button>
+          <button
+            type="button"
+            onClick={() => {
+              setActiveMetricTab('Persentase');
+              setSelectedIndikatorDetail("Semua Indikator");
+            }}
+            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+              activeMetricTab === 'Persentase' 
+                ? 'bg-teal-600 text-white shadow-xs' 
+                : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
+            }`}
+          >
+            <Percent size={14} />
+            <span>Persentase ({percentInds.length} KPI)</span>
+          </button>
 
-        <button
-          onClick={() => {
-            setActiveMetricTab('Durasi');
-            setSelectedIndikatorDetail("Semua Indikator");
-          }}
-          className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
-            activeMetricTab === 'Durasi' 
-              ? 'bg-teal-600 text-white shadow-xs' 
-              : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
-          }`}
-        >
-          <Clock size={14} />
-          <span>3. Durasi / Waktu ({durationInds.length} KPI)</span>
-        </button>
+          <button
+            type="button"
+            onClick={() => {
+              setActiveMetricTab('Jumlah');
+              setSelectedIndikatorDetail("Semua Indikator");
+            }}
+            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+              activeMetricTab === 'Jumlah' 
+                ? 'bg-teal-600 text-white shadow-xs' 
+                : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
+            }`}
+          >
+            <Hash size={14} />
+            <span>Jumlah / Absolut ({countInds.length} KPI)</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setActiveMetricTab('Durasi');
+              setSelectedIndikatorDetail("Semua Indikator");
+            }}
+            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+              activeMetricTab === 'Durasi' 
+                ? 'bg-teal-600 text-white shadow-xs' 
+                : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
+            }`}
+          >
+            <Clock size={14} />
+            <span>Durasi / Waktu ({durationInds.length} KPI)</span>
+          </button>
+        </div>
+
+        {/* Status Color Legend */}
+        <div className="flex flex-wrap items-center gap-3 text-[10px] font-bold text-slate-500">
+          <span className="flex items-center gap-1">
+            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block" /> Tercapai
+          </span>
+          <span className="flex items-center gap-1">
+            <span className="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block" /> Mendekati Target
+          </span>
+          <span className="flex items-center gap-1">
+            <span className="w-2.5 h-2.5 rounded-full bg-red-500 inline-block" /> Tidak Tercapai
+          </span>
+          <span className="flex items-center gap-1">
+            <span className="w-4 border-t-2 border-dashed border-emerald-500 inline-block" /> Garis Target
+          </span>
+        </div>
       </div>
 
-      {/* Main Charts Row 1: Line Chart & Pie Chart */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        
-        {/* Line Chart: Multi-Type KPI Trend (12 Bulan / Periode Terpilih) */}
-        <div className="lg:col-span-8 bg-white rounded-2xl border border-gray-100 shadow-sm p-6 flex flex-col justify-between min-w-0">
-          <div className="mb-4 flex items-center justify-between">
-            <div>
-              <h3 className="font-extrabold text-slate-800 text-sm flex items-center gap-2">
-                <span>Grafik Tren Kinerja KPI</span>
-                <span className="px-2 py-0.5 rounded text-[10px] font-black bg-teal-50 text-teal-700">
-                  {activeMetricTab === 'Persentase' ? 'Persentase (%)' : activeMetricTab}
-                </span>
-              </h3>
-              <p className="text-[10px] text-slate-400 font-bold uppercase mt-0.5">
-                {activeTimeline[0]?.name} - {activeTimeline[activeTimeline.length - 1]?.name} {selectedTahun} ({selectedUnit})
-              </p>
-            </div>
-            <div className="text-[10px] text-slate-400 font-semibold flex items-center gap-1">
-              <Calendar size={12} className="text-teal-600" />
-              <span>{activeTimeline.length} Titik Evaluasi</span>
-            </div>
+      {/* ===================================================================== */}
+      {/* GRAFIK TREN KINERJA KPI: SELURUH INDIKATOR PER UNIT                   */}
+      {/* ===================================================================== */}
+      <div className="space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 className="font-extrabold text-slate-800 text-base flex items-center gap-2">
+              <TrendingUp size={18} className="text-teal-600" />
+              <span>
+                Grafik Tren Kinerja KPI — {selectedUnit === "Semua Unit" ? "Seluruh Unit Kerja" : `Unit ${selectedUnit}`}
+              </span>
+              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-teal-50 text-teal-700 border border-teal-100">
+                {filteredInds.length} Indikator
+              </span>
+            </h3>
+            <p className="text-[11px] text-slate-500 mt-0.5">
+              Menampilkan grafik tren capaian masing-masing indikator periode {activeTimeline[0]?.name} – {activeTimeline[activeTimeline.length - 1]?.name} {selectedTahun}
+            </p>
           </div>
-
-          <div className="h-64 w-full min-w-0">
-            {activeMetricTab === 'Jumlah' ? (
-              // B. Bar / Line Chart for Absolute Counts
-              <ResponsiveContainer width="100%" height={256} minWidth={0}>
-                <BarChart data={countTrendData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
-                  <XAxis dataKey="name" stroke="#94a3b8" fontSize={11} tickLine={false} axisLine={false} fontWeight="bold" />
-                  <YAxis stroke="#94a3b8" fontSize={11} tickLine={false} axisLine={false} fontWeight="bold" />
-                  <Tooltip 
-                    contentStyle={{ borderRadius: '12px', fontSize: '12px' }} 
-                    formatter={(val) => [`${val ?? '-'} ${countInds[0]?.satuan || 'Kegiatan'}`, 'Total Realisasi']}
-                  />
-                  <Legend wrapperStyle={{ fontSize: '11px', fontWeight: 'bold' }} />
-                  <Bar dataKey="realisasi" name="Total Realisasi (Angka Absolut)" fill="#0d9488" radius={[6, 6, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            ) : activeMetricTab === 'Durasi' ? (
-              // C. Line Chart for Duration (Minutes)
-              <ResponsiveContainer width="100%" height={256} minWidth={0}>
-                <LineChart data={durationTrendData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
-                  <XAxis dataKey="name" stroke="#94a3b8" fontSize={11} tickLine={false} axisLine={false} fontWeight="bold" />
-                  <YAxis stroke="#94a3b8" fontSize={11} tickLine={false} axisLine={false} unit=" m" fontWeight="bold" />
-                  <Tooltip 
-                    contentStyle={{ borderRadius: '12px', fontSize: '12px' }}
-                    formatter={(val) => [`${val ?? '-'} Menit`, 'Rerata Waktu']}
-                  />
-                  <Legend wrapperStyle={{ fontSize: '11px', fontWeight: 'bold' }} />
-                  <Line type="monotone" dataKey="realisasi" name="Rata-rata Durasi (Menit)" stroke="#0284c7" strokeWidth={3} activeDot={{ r: 6 }} dot={{ r: 4 }} />
-                  <Line type="monotone" dataKey="target" name="Batas Waktu Standar" stroke="#f59e0b" strokeWidth={2} strokeDasharray="5 5" dot={false} />
-                </LineChart>
-              </ResponsiveContainer>
-            ) : (
-              // A. Line Chart for Percentage (%) - Default
-              <ResponsiveContainer width="100%" height={256} minWidth={0}>
-                <LineChart data={percentTrendData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
-                  <XAxis dataKey="name" stroke="#94a3b8" fontSize={11} tickLine={false} axisLine={false} fontWeight="bold" />
-                  <YAxis stroke="#94a3b8" fontSize={11} tickLine={false} axisLine={false} domain={[0, 100]} unit="%" fontWeight="bold" />
-                  <Tooltip 
-                    contentStyle={{ borderRadius: '12px', fontSize: '12px' }} 
-                    formatter={(val) => [`${val ?? '-'}%`, 'Realisasi Rasio']}
-                  />
-                  <Legend wrapperStyle={{ fontSize: '11px', fontWeight: 'bold' }} />
-                  <Line type="monotone" dataKey="realisasi" name="Rata-rata Capaian (%)" stroke="#00A8A8" strokeWidth={3} activeDot={{ r: 6 }} dot={{ r: 4 }} />
-                  <Line type="monotone" dataKey="target" name="Standar Target Mutu (95%)" stroke="#10b981" strokeWidth={2} strokeDasharray="5 5" dot={false} />
-                </LineChart>
-              </ResponsiveContainer>
-            )}
+          <div className="text-[11px] text-slate-500 font-semibold flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-xl border border-slate-200">
+            <Calendar size={13} className="text-teal-600" />
+            <span>{activeTimeline.length} Titik Evaluasi</span>
           </div>
         </div>
 
-        {/* Pie Chart: Status Dist */}
+        {filteredInds.length === 0 ? (
+          <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center space-y-2">
+            <BarChart3 size={36} className="mx-auto text-slate-300" />
+            <p className="text-sm font-bold text-slate-600">Tidak ada indikator yang cocok dengan filter terpilih.</p>
+            <p className="text-xs text-slate-400">Coba ubah kategori metrik ke &quot;Semua Metrik&quot; atau pilih unit kerja lain.</p>
+          </div>
+        ) : selectedUnit !== "Semua Unit" ? (
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
+            {filteredInds.map(ind => renderIndicatorCard(ind))}
+          </div>
+        ) : (
+          <div className="space-y-8">
+            {unitsToDisplay.map(unitName => {
+              const unitInds = filteredInds.filter(i => i.unit === unitName);
+              return (
+                <div key={unitName} className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200/80 px-4 py-2.5 rounded-xl">
+                    <div className="flex items-center gap-2">
+                      <Building2 size={15} className="text-teal-600" />
+                      <h4 className="text-xs sm:text-sm font-black text-slate-800">{unitName}</h4>
+                      <span className="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-[10px] font-extrabold text-slate-600">
+                        {unitInds.length} Indikator
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedUnit(unitName);
+                        setSelectedIndikatorDetail("Semua Indikator");
+                      }}
+                      className="text-[11px] font-bold text-teal-600 hover:text-teal-800 hover:underline cursor-pointer"
+                    >
+                      Fokus Unit Ini &rarr;
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
+                    {unitInds.map(ind => renderIndicatorCard(ind))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* ===================================================================== */}
+      {/* RINGKASAN PERBANDINGAN ANTAR UNIT & DISTRIBUSI STATUS CAPAIAN         */}
+      {/* ===================================================================== */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        {/* Perbandingan Kinerja Antar Unit (Berbobot & Bebas Bias Satuan) */}
+        <div className="lg:col-span-8 bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-4 min-w-0">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b pb-3">
+            <div>
+              <h3 className="font-extrabold text-slate-800 text-sm flex items-center gap-2">
+                <TrendingUp className="text-teal-600" size={16} />
+                <span>Perbandingan Kinerja Antar Unit (Tingkat Ketercapaian Target)</span>
+              </h3>
+              <p className="text-[10px] text-slate-400 font-bold mt-0.5">
+                Dihitung dari persentase KPI yang berhasil mencapai target mutu (% Success Rate), bukan rata-rata nilai mentah satuan.
+              </p>
+            </div>
+            <div className="text-[10px] font-bold px-2.5 py-1 bg-slate-100 text-slate-600 rounded-lg shrink-0">
+              Standar Akuntabilitas Penunjang
+            </div>
+          </div>
+
+          <div className="h-72 w-full min-w-0">
+            <ResponsiveContainer width="100%" height={288} minWidth={0}>
+              <BarChart data={unitPerformanceData} layout="vertical" margin={{ top: 5, right: 30, left: 40, bottom: 5 }}>
+                <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#f1f5f9" />
+                <XAxis type="number" domain={[0, 100]} unit="%" stroke="#94a3b8" fontSize={11} tickLine={false} axisLine={false} fontWeight="bold" />
+                <YAxis dataKey="unit" type="category" stroke="#64748b" fontSize={11} tickLine={false} axisLine={false} fontWeight="bold" width={120} />
+                <Tooltip 
+                  contentStyle={{ borderRadius: '12px', fontSize: '12px' }}
+                  formatter={(val: any, _name: any, item: any) => {
+                    return [
+                      `${val}% (${item.payload.totalTercapai} dari ${item.payload.totalSubmitted} laporan)`,
+                      'Tingkat Target Tercapai'
+                    ];
+                  }}
+                />
+                <Legend wrapperStyle={{ fontSize: '11px', fontWeight: 'bold' }} />
+                <Bar dataKey="successRate" name="% KPI Mencapai Target" fill="#00A8A8" radius={[0, 6, 6, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        {/* Pie Chart: Distribusi Status Capaian */}
         <div className="lg:col-span-4 bg-white rounded-2xl border border-gray-100 shadow-sm p-6 flex flex-col justify-between min-w-0">
           <div>
             <h3 className="font-extrabold text-slate-800 text-sm">Distribusi Status Capaian</h3>
-            <p className="text-[10px] text-slate-400 font-bold uppercase mt-0.5">Proporsi pencapaian target tahun {selectedTahun}</p>
+            <p className="text-[10px] text-slate-400 font-bold uppercase mt-0.5">
+              Proporsi pencapaian target tahun {selectedTahun} ({selectedUnit})
+            </p>
           </div>
 
-          <div className="h-44 w-full min-w-0 relative flex items-center justify-center">
+          <div className="h-44 w-full min-w-0 relative flex items-center justify-center my-4">
             {pieChartData.length === 0 ? (
               <div className="text-center text-slate-400 font-bold text-xs p-6">
                 Belum ada data realisasi terinput untuk filter ini.
@@ -590,7 +907,7 @@ export default function GrafikCapaianPage() {
             )}
 
             {pieChartData.length > 0 && (
-              <div className="absolute text-center">
+              <div className="absolute text-center pointer-events-none">
                 <span className="text-2xl font-black text-slate-800">{filteredCapaians.length}</span>
                 <p className="text-[9px] text-slate-400 font-bold uppercase">Laporan Masuk</p>
               </div>
@@ -619,180 +936,6 @@ export default function GrafikCapaianPage() {
               </div>
               <span className="font-bold text-slate-800">{statusCounts.Gagal}</span>
             </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Row 2: Perbandingan Kinerja Antar Unit (Berbobot & Bebas Bias Satuan) */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b pb-3">
-          <div>
-            <h3 className="font-extrabold text-slate-800 text-sm flex items-center gap-2">
-              <TrendingUp className="text-teal-600" size={16} />
-              <span>Perbandingan Kinerja Antar Unit (Tingkat Ketercapaian Target)</span>
-            </h3>
-            <p className="text-[10px] text-slate-400 font-bold mt-0.5">
-              Dihitung dari persentase KPI yang berhasil mencapai target mutu (% Success Rate), bukan rata-rata nilai mentah satuan.
-            </p>
-          </div>
-          <div className="text-[10px] font-bold px-2.5 py-1 bg-slate-100 text-slate-600 rounded-lg">
-            Standar Akuntabilitas Penunjang
-          </div>
-        </div>
-
-        <div className="h-72 w-full min-w-0">
-          <ResponsiveContainer width="100%" height={288} minWidth={0}>
-            <BarChart data={unitPerformanceData} layout="vertical" margin={{ top: 5, right: 30, left: 40, bottom: 5 }}>
-              <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#f1f5f9" />
-              <XAxis type="number" domain={[0, 100]} unit="%" stroke="#94a3b8" fontSize={11} tickLine={false} axisLine={false} fontWeight="bold" />
-              <YAxis dataKey="unit" type="category" stroke="#64748b" fontSize={11} tickLine={false} axisLine={false} fontWeight="bold" width={120} />
-              <Tooltip 
-                contentStyle={{ borderRadius: '12px', fontSize: '12px' }}
-                formatter={(val: any, name: any, item: any) => {
-                  return [
-                    `${val}% (${item.payload.totalTercapai} dari ${item.payload.totalSubmitted} laporan)`,
-                    'Tingkat Target Tercapai'
-                  ];
-                }}
-              />
-              <Legend wrapperStyle={{ fontSize: '11px', fontWeight: 'bold' }} />
-              <Bar dataKey="successRate" name="% KPI Mencapai Target" fill="#00A8A8" radius={[0, 6, 6, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
-
-      {/* Heatmap Kepatuhan Penginputan 12 Bulan Penuh (Januari - Desember) */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-        <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <h3 className="font-extrabold text-slate-800 text-sm">Heatmap Kepatuhan Pelaporan Unit Kerja (Januari – Desember)</h3>
-            <p className="text-[10px] text-slate-400 font-bold uppercase mt-0.5">
-              Pemetaan status pengisian data realisasi 12 bulan penuh tahun {selectedTahun}
-            </p>
-          </div>
-          <div className="flex items-center gap-3 text-[10px] font-bold uppercase text-slate-500">
-            <span className="flex items-center gap-1">
-              <span className="w-2.5 h-2.5 rounded bg-green-100 border border-green-300 inline-block" /> Lengkap
-            </span>
-            <span className="flex items-center gap-1">
-              <span className="w-2.5 h-2.5 rounded bg-amber-100 border border-amber-300 inline-block" /> Sebagian
-            </span>
-            <span className="flex items-center gap-1">
-              <span className="w-2.5 h-2.5 rounded bg-red-100 border border-red-300 inline-block" /> Belum
-            </span>
-          </div>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse min-w-[850px]">
-            <thead>
-              <tr className="bg-slate-50 border-b border-gray-100 text-[10px] uppercase tracking-widest text-slate-400 font-extrabold">
-                <th className="p-3 pl-4">Unit Kerja Penunjang</th>
-                {fullMonthsList.map(m => (
-                  <th key={m.num} className="p-3 text-center">{m.short}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100 text-xs">
-              {allUnits.map(unit => (
-                <tr key={unit} className="hover:bg-slate-50/50 transition-colors">
-                  <td className="p-3 pl-4 font-bold text-slate-700 whitespace-nowrap">{unit}</td>
-                  {fullMonthsList.map(m => {
-                    const status = getComplianceStatus(unit, m.num);
-                    return (
-                      <td key={m.num} className="p-2.5 text-center">
-                        {status === 'complete' ? (
-                          <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-green-100 text-green-700 font-black text-xs" title={`${unit} - ${m.name}: Lengkap`}>
-                            ✓
-                          </span>
-                        ) : status === 'partial' ? (
-                          <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-amber-100 text-amber-700 font-black text-xs" title={`${unit} - ${m.name}: Sebagian Terisi`}>
-                            ~
-                          </span>
-                        ) : status === 'neutral' ? (
-                          <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-slate-100 text-slate-400 text-xs" title="Tidak ada indikator">
-                            -
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-red-100 text-red-600 font-black text-xs" title={`${unit} - ${m.name}: Belum Melapor`}>
-                            ✕
-                          </span>
-                        )}
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Row 3: Leaderboards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        
-        {/* Ranking Unit Terbaik */}
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-4">
-          <div className="flex items-center justify-between border-b pb-2">
-            <h3 className="font-extrabold text-slate-800 text-sm flex items-center gap-1.5">
-              <Award className="text-emerald-500 w-4.5 h-4.5" />
-              <span>Unit Penunjang Berkinerja Tinggi (3 Besar)</span>
-            </h3>
-            <span className="px-2 py-0.5 bg-emerald-50 text-emerald-600 text-[9px] font-black rounded uppercase">Target Tercapai</span>
-          </div>
-
-          <div className="space-y-3.5">
-            {topUnits.map((u, index) => (
-              <div key={index} className="flex items-center justify-between p-3.5 bg-slate-50 hover:bg-slate-100/70 border border-slate-100 rounded-2xl transition-all">
-                <div className="flex items-center space-x-3">
-                  <div className={`w-7 h-7 rounded-full flex items-center justify-center font-black text-xs ${
-                    index === 0 ? 'bg-amber-100 text-amber-700' : index === 1 ? 'bg-slate-200 text-slate-700' : 'bg-orange-100 text-orange-700'
-                  }`}>
-                    {index + 1}
-                  </div>
-                  <div>
-                    <h4 className="text-xs font-black text-slate-800">{u.unit}</h4>
-                    <p className="text-[10px] text-slate-400 font-bold uppercase">{u.totalTercapai} dari {u.totalSubmitted} target tercapai</p>
-                  </div>
-                </div>
-                <div className="text-right">
-                  <span className="text-sm font-black text-emerald-600">{u.successRate}%</span>
-                  <p className="text-[9px] text-slate-400">Tingkat Capaian</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Ranking Unit Terendah */}
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-4">
-          <div className="flex items-center justify-between border-b pb-2">
-            <h3 className="font-extrabold text-slate-800 text-sm flex items-center gap-1.5">
-              <AlertTriangle className="text-red-500 w-4.5 h-4.5" />
-              <span>Unit Memerlukan Monitoring & Supervisi</span>
-            </h3>
-            <span className="px-2 py-0.5 bg-red-50 text-red-600 text-[9px] font-black rounded uppercase">Evaluasi Mutu</span>
-          </div>
-
-          <div className="space-y-3.5">
-            {bottomUnits.map((u, index) => (
-              <div key={index} className="flex items-center justify-between p-3.5 bg-slate-50 hover:bg-slate-100/70 border border-slate-100 rounded-2xl transition-all">
-                <div className="flex items-center space-x-3">
-                  <div className="w-7 h-7 rounded-full bg-red-100 text-red-700 flex items-center justify-center font-black text-xs">
-                    ⚠️
-                  </div>
-                  <div>
-                    <h4 className="text-xs font-black text-slate-800">{u.unit}</h4>
-                    <p className="text-[10px] text-slate-400 font-bold uppercase">{u.totalTidakTercapai} target tidak tercapai</p>
-                  </div>
-                </div>
-                <div className="text-right">
-                  <span className="text-sm font-black text-red-500">{u.successRate}%</span>
-                  <p className="text-[9px] text-slate-400">Tingkat Capaian</p>
-                </div>
-              </div>
-            ))}
           </div>
         </div>
       </div>
