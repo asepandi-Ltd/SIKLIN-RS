@@ -12,10 +12,11 @@ import {
   AnnualUnitPlan,
   AnnualKpiSummaryItem
 } from '@/lib/annualReportTypes';
-import { MasterUnit } from '@/lib/units';
+import { MasterUnit, normalizeUnit } from '@/lib/units';
 import { useAppStore, Indikator, Capaian } from '@/lib/store';
 import { calculateAnnualKpiForUnit } from '@/lib/annualKpiCalculator';
 import DynamicTableBuilder from './DynamicTableBuilder';
+import IndicatorTrendCard, { FULL_MONTHS_TIMELINE } from '@/components/IndicatorTrendCard';
 import {
   getOrCreateUnitProfile,
   upsertUnitProfile,
@@ -57,7 +58,8 @@ import {
   Search,
   ExternalLink,
   Printer,
-  FileCheck
+  FileCheck,
+  TrendingUp
 } from 'lucide-react';
 import Swal from 'sweetalert2';
 import {
@@ -1040,6 +1042,63 @@ export default function UnitReportForm({
                 </tbody>
               </table>
             </div>
+
+            {/* Grafik Tren Capaian 12 Bulan Per Indikator */}
+            {(() => {
+              const unitIndikators = allIndikators.filter(i => {
+                if (!i.status) return false;
+                const norm = normalizeUnit(i.unit);
+                return norm ? norm.id === unit.id : i.unit === unit.name;
+              });
+
+              if (unitIndikators.length === 0) return null;
+
+              return (
+                <div className="space-y-4 pt-4 border-t border-slate-100">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                      <h4 className="text-sm font-extrabold text-slate-800 flex items-center gap-2">
+                        <TrendingUp size={16} className="text-teal-600" />
+                        <span>Grafik Tren Kinerja Per Indikator — Unit {unit.name} ({report.report_year})</span>
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-teal-50 text-teal-700 border border-teal-100">
+                          {unitIndikators.length} Indikator
+                        </span>
+                      </h4>
+                      <p className="text-[11px] text-slate-500 mt-0.5">
+                        Visualisasi capaian bulanan (Januari – Desember {report.report_year}) untuk seluruh indikator unit {unit.name}.
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-3 text-[10px] font-bold text-slate-500">
+                      <span className="flex items-center gap-1">
+                        <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block" /> Tercapai
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <span className="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block" /> Mendekati Target
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <span className="w-2.5 h-2.5 rounded-full bg-red-500 inline-block" /> Tidak Tercapai
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <span className="w-4 border-t-2 border-dashed border-emerald-500 inline-block" /> Garis Target
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+                    {unitIndikators.map(ind => (
+                      <IndicatorTrendCard
+                        key={ind.id}
+                        indikator={ind}
+                        capaianList={allCapaian}
+                        year={report.report_year}
+                        timeline={FULL_MONTHS_TIMELINE}
+                      />
+                    ))}
+                  </div>
+                </div>
+              );
+            })()}
 
             {/* Monthly KPI Detail Modal */}
             {selectedKpiForDetail && (
