@@ -61,18 +61,20 @@ interface IndicatorTrendCardProps {
   year: number;
   timeline?: TimelinePoint[];
   disableAnimation?: boolean;
+  printMode?: boolean;
 }
 
 /**
  * Renders a 12-month (or timeline-based) KPI trend chart card for a single indicator.
- * Shared between Grafik Analisis and Annual Report Unit KPI Preview.
+ * Shared between Grafik Analisis and Annual Report Unit KPI Preview / Printable Document.
  */
 export default function IndicatorTrendCard({
   indikator: ind,
   capaianList,
   year,
   timeline = FULL_MONTHS_TIMELINE,
-  disableAnimation = false
+  disableAnimation = false,
+  printMode = false
 }: IndicatorTrendCardProps) {
   // Deduplicate submitted entries per month, keeping the latest record
   const monthMap = new Map<number, Capaian>();
@@ -142,10 +144,18 @@ export default function IndicatorTrendCard({
     ? 'bg-indigo-50 text-indigo-700'
     : 'bg-sky-50 text-sky-700';
 
+  const chartHeight = printMode ? 176 : 208;
+  const shouldAnimate = !(disableAnimation || printMode);
+
   return (
-    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow p-5 flex flex-col justify-between min-w-0">
+    <div
+      className={`bg-white border border-slate-200/80 flex flex-col justify-between min-w-0 break-inside-avoid print:shadow-none print:border-slate-300 ${
+        printMode ? 'rounded-xl p-3.5 shadow-2xs' : 'rounded-2xl p-5 shadow-sm hover:shadow-md transition-shadow'
+      }`}
+      style={{ printColorAdjust: 'exact', WebkitPrintColorAdjust: 'exact' }}
+    >
       {/* Card Header */}
-      <div className="mb-3 space-y-2">
+      <div className={printMode ? 'mb-2 space-y-1.5' : 'mb-3 space-y-2'}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="px-2 py-0.5 rounded-md text-[10px] font-black bg-slate-100 text-slate-700 border border-slate-200">
@@ -165,13 +175,13 @@ export default function IndicatorTrendCard({
           </span>
         </div>
 
-        <h4 className="font-extrabold text-slate-800 text-xs sm:text-sm leading-snug line-clamp-2" title={ind.nama}>
+        <h4 className={`font-extrabold text-slate-800 leading-snug line-clamp-2 ${printMode ? 'text-xs' : 'text-xs sm:text-sm'}`} title={ind.nama}>
           {ind.nama}
         </h4>
       </div>
 
       {/* Chart Area */}
-      <div className="h-52 w-full min-w-0">
+      <div className={`w-full min-w-0 ${printMode ? 'h-44' : 'h-52'}`}>
         {reportedCount === 0 ? (
           <div className="h-full w-full rounded-xl bg-slate-50/70 border border-dashed border-slate-200 flex flex-col items-center justify-center text-center p-4">
             <BarChart3 size={24} className="text-slate-300 mb-1.5" />
@@ -179,7 +189,7 @@ export default function IndicatorTrendCard({
             <p className="text-[10px] text-slate-400 mt-0.5">Target standar: {targetPrefix} {ind.target} {satuan}</p>
           </div>
         ) : jenis === 'Jumlah' ? (
-          <ResponsiveContainer width="100%" height={208} minWidth={0}>
+          <ResponsiveContainer width="100%" height={chartHeight} minWidth={0} initialDimension={{ width: 320, height: chartHeight }}>
             <BarChart data={points} margin={{ top: 10, right: 12, left: -10, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
               <XAxis dataKey="name" stroke="#94a3b8" fontSize={10} tickLine={false} axisLine={false} fontWeight="bold" />
@@ -216,7 +226,7 @@ export default function IndicatorTrendCard({
                 dataKey="realisasi"
                 name={`Realisasi (${satuan || 'Jumlah'})`}
                 radius={[5, 5, 0, 0]}
-                isAnimationActive={!disableAnimation}
+                isAnimationActive={shouldAnimate}
               >
                 {points.map((entry, idx) => (
                   <Cell key={`bar-${ind.id}-${idx}`} fill={getStatusColor(entry.status, '#0d9488')} />
@@ -225,7 +235,7 @@ export default function IndicatorTrendCard({
             </BarChart>
           </ResponsiveContainer>
         ) : (
-          <ResponsiveContainer width="100%" height={208} minWidth={0}>
+          <ResponsiveContainer width="100%" height={chartHeight} minWidth={0} initialDimension={{ width: 320, height: chartHeight }}>
             <LineChart data={points} margin={{ top: 10, right: 12, left: -10, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
               <XAxis dataKey="name" stroke="#94a3b8" fontSize={10} tickLine={false} axisLine={false} fontWeight="bold" />
@@ -278,7 +288,7 @@ export default function IndicatorTrendCard({
                 stroke={primaryStroke}
                 strokeWidth={2.5}
                 connectNulls={true}
-                isAnimationActive={!disableAnimation}
+                isAnimationActive={shouldAnimate}
                 dot={(props: any) => {
                   const { cx, cy, payload } = props;
                   if (cx === undefined || cy === undefined || payload?.realisasi === null) {

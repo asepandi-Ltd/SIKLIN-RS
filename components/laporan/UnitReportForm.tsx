@@ -186,8 +186,15 @@ export default function UnitReportForm({
     setActiveStep(7);
     setTimeout(() => {
       window.print();
-    }, 300);
+    }, 450);
   };
+
+  // Active indicators mapped to this unit (used for Step 4 & Printable BAB IV charts)
+  const unitIndikators = allIndikators.filter(i => {
+    if (!i.status) return false;
+    const norm = normalizeUnit(i.unit);
+    return norm ? norm.id === unit.id : i.unit === unit.name;
+  });
 
   // Completeness check
   const completeness = {
@@ -1044,61 +1051,51 @@ export default function UnitReportForm({
             </div>
 
             {/* Grafik Tren Capaian 12 Bulan Per Indikator */}
-            {(() => {
-              const unitIndikators = allIndikators.filter(i => {
-                if (!i.status) return false;
-                const norm = normalizeUnit(i.unit);
-                return norm ? norm.id === unit.id : i.unit === unit.name;
-              });
-
-              if (unitIndikators.length === 0) return null;
-
-              return (
-                <div className="space-y-4 pt-4 border-t border-slate-100">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div>
-                      <h4 className="text-sm font-extrabold text-slate-800 flex items-center gap-2">
-                        <TrendingUp size={16} className="text-teal-600" />
-                        <span>Grafik Tren Kinerja Per Indikator — Unit {unit.name} ({report.report_year})</span>
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-teal-50 text-teal-700 border border-teal-100">
-                          {unitIndikators.length} Indikator
-                        </span>
-                      </h4>
-                      <p className="text-[11px] text-slate-500 mt-0.5">
-                        Visualisasi capaian bulanan (Januari – Desember {report.report_year}) untuk seluruh indikator unit {unit.name}.
-                      </p>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-3 text-[10px] font-bold text-slate-500">
-                      <span className="flex items-center gap-1">
-                        <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block" /> Tercapai
+            {unitIndikators.length > 0 && (
+              <div className="space-y-4 pt-4 border-t border-slate-100">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <h4 className="text-sm font-extrabold text-slate-800 flex items-center gap-2">
+                      <TrendingUp size={16} className="text-teal-600" />
+                      <span>Grafik Tren Kinerja Per Indikator — Unit {unit.name} ({report.report_year})</span>
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-teal-50 text-teal-700 border border-teal-100">
+                        {unitIndikators.length} Indikator
                       </span>
-                      <span className="flex items-center gap-1">
-                        <span className="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block" /> Mendekati Target
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <span className="w-2.5 h-2.5 rounded-full bg-red-500 inline-block" /> Tidak Tercapai
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <span className="w-4 border-t-2 border-dashed border-emerald-500 inline-block" /> Garis Target
-                      </span>
-                    </div>
+                    </h4>
+                    <p className="text-[11px] text-slate-500 mt-0.5">
+                      Visualisasi capaian bulanan (Januari – Desember {report.report_year}) untuk seluruh indikator unit {unit.name}.
+                    </p>
                   </div>
 
-                  <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-                    {unitIndikators.map(ind => (
-                      <IndicatorTrendCard
-                        key={ind.id}
-                        indikator={ind}
-                        capaianList={allCapaian}
-                        year={report.report_year}
-                        timeline={FULL_MONTHS_TIMELINE}
-                      />
-                    ))}
+                  <div className="flex flex-wrap items-center gap-3 text-[10px] font-bold text-slate-500">
+                    <span className="flex items-center gap-1">
+                      <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block" /> Tercapai
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <span className="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block" /> Mendekati Target
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <span className="w-2.5 h-2.5 rounded-full bg-red-500 inline-block" /> Tidak Tercapai
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <span className="w-4 border-t-2 border-dashed border-emerald-500 inline-block" /> Garis Target
+                    </span>
                   </div>
                 </div>
-              );
-            })()}
+
+                <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+                  {unitIndikators.map(ind => (
+                    <IndicatorTrendCard
+                      key={ind.id}
+                      indikator={ind}
+                      capaianList={allCapaian}
+                      year={report.report_year}
+                      timeline={FULL_MONTHS_TIMELINE}
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* Monthly KPI Detail Modal */}
             {selectedKpiForDetail && (
@@ -1481,6 +1478,8 @@ export default function UnitReportForm({
               authorities={authorities}
               programTables={programTables}
               kpiList={kpiList}
+              unitIndikators={unitIndikators}
+              allCapaian={allCapaian}
               obstacles={obstacles}
               plans={plans}
               pengaturan={pengaturan}
@@ -1501,6 +1500,8 @@ export default function UnitReportForm({
               authorities={authorities}
               programTables={programTables}
               kpiList={kpiList}
+              unitIndikators={unitIndikators}
+              allCapaian={allCapaian}
               obstacles={obstacles}
               plans={plans}
               pengaturan={pengaturan}
@@ -2008,6 +2009,8 @@ function UnitPrintableDocument({
   authorities,
   programTables,
   kpiList,
+  unitIndikators,
+  allCapaian,
   obstacles,
   plans,
   pengaturan,
@@ -2021,6 +2024,8 @@ function UnitPrintableDocument({
   authorities: AnnualUnitAuthority[];
   programTables: AnnualUnitProgramTable[];
   kpiList: AnnualKpiSummaryItem[];
+  unitIndikators: Indikator[];
+  allCapaian: Capaian[];
   obstacles: AnnualUnitObstacle[];
   plans: AnnualUnitPlan[];
   pengaturan: any;
@@ -2275,64 +2280,104 @@ function UnitPrintableDocument({
       </div>
 
       {/* BAB IV: CAPAIAN INDIKATOR KINERJA (KPI) MUTU TAHUN {report.report_year} */}
-      <div className="space-y-3 pt-4 border-t border-slate-200 break-inside-avoid">
-        <h2 className="text-sm sm:text-base font-extrabold text-teal-900 print:text-black border-b border-slate-300 pb-1 uppercase">
-          BAB IV. CAPAIAN INDIKATOR KINERJA (KPI) MUTU TAHUN {report.report_year}
-        </h2>
-        <div className="space-y-3 text-xs leading-relaxed text-slate-700 print:text-black">
-          <p>
-            Berdasarkan hasil pengukuran indikator mutu pelayanan secara berkala pada tahun {report.report_year}, unit {unit.name} mencatat <b>{tercapaiKpi} dari {totalKpi} indikator</b> ({persenKpi}%) berhasil mencapai target kinerja mutu yang ditetapkan.
-          </p>
+      <div className="space-y-4 pt-4 border-t border-slate-200">
+        <div className="space-y-3 break-inside-avoid">
+          <h2 className="text-sm sm:text-base font-extrabold text-teal-900 print:text-black border-b border-slate-300 pb-1 uppercase">
+            BAB IV. CAPAIAN INDIKATOR KINERJA (KPI) MUTU TAHUN {report.report_year}
+          </h2>
+          <div className="space-y-3 text-xs leading-relaxed text-slate-700 print:text-black">
+            <p>
+              Berdasarkan hasil pengukuran indikator mutu pelayanan secara berkala pada tahun {report.report_year}, unit {unit.name} mencatat <b>{tercapaiKpi} dari {totalKpi} indikator</b> ({persenKpi}%) berhasil mencapai target kinerja mutu yang ditetapkan.
+            </p>
 
-          <div className="border border-slate-200 rounded-lg overflow-x-auto">
-            <table className="w-full text-left text-[11px]">
-              <thead className="bg-slate-100 font-bold border-b border-slate-200 text-slate-800">
-                <tr>
-                  <th className="p-2 w-8 text-center">No</th>
-                  <th className="p-2 w-20">Kode</th>
-                  <th className="p-2">Indikator Kinerja Mutu</th>
-                  <th className="p-2 text-center">Target</th>
-                  <th className="p-2 text-center">Realisasi</th>
-                  <th className="p-2 text-center">Bulan Lapor</th>
-                  <th className="p-2 text-center">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {kpiList.length > 0 ? (
-                  kpiList.map((kpi, idx) => (
-                    <tr key={kpi.kode}>
-                      <td className="p-2 text-center">{idx + 1}</td>
-                      <td className="p-2 font-mono font-bold text-teal-700 print:text-black">{kpi.kode}</td>
-                      <td className="p-2 font-medium text-slate-800 print:text-black">{kpi.nama}</td>
-                      <td className="p-2 text-center whitespace-nowrap">{kpi.target} {kpi.satuan}</td>
-                      <td className="p-2 text-center font-bold whitespace-nowrap">
-                        {kpi.months_reported > 0 ? `${kpi.capaian_annual} ${kpi.satuan}` : '-'}
-                      </td>
-                      <td className="p-2 text-center">{kpi.months_reported} bln</td>
-                      <td className="p-2 text-center font-bold">
-                        <span className={`px-2 py-0.5 rounded text-[10px] ${
-                          kpi.status === 'Tercapai'
-                            ? 'bg-emerald-100 text-emerald-800 print:border print:border-emerald-600'
-                            : kpi.status === 'Belum Melapor'
-                            ? 'bg-slate-100 text-slate-600'
-                            : 'bg-rose-100 text-rose-800 print:border print:border-rose-600'
-                        }`}>
-                          {kpi.status}
-                        </span>
+            <div className="border border-slate-200 rounded-lg overflow-x-auto">
+              <table className="w-full text-left text-[11px]">
+                <thead className="bg-slate-100 font-bold border-b border-slate-200 text-slate-800">
+                  <tr>
+                    <th className="p-2 w-8 text-center">No</th>
+                    <th className="p-2 w-20">Kode</th>
+                    <th className="p-2">Indikator Kinerja Mutu</th>
+                    <th className="p-2 text-center">Target</th>
+                    <th className="p-2 text-center">Realisasi</th>
+                    <th className="p-2 text-center">Bulan Lapor</th>
+                    <th className="p-2 text-center">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {kpiList.length > 0 ? (
+                    kpiList.map((kpi, idx) => (
+                      <tr key={kpi.kode}>
+                        <td className="p-2 text-center">{idx + 1}</td>
+                        <td className="p-2 font-mono font-bold text-teal-700 print:text-black">{kpi.kode}</td>
+                        <td className="p-2 font-medium text-slate-800 print:text-black">{kpi.nama}</td>
+                        <td className="p-2 text-center whitespace-nowrap">{kpi.target} {kpi.satuan}</td>
+                        <td className="p-2 text-center font-bold whitespace-nowrap">
+                          {kpi.months_reported > 0 ? `${kpi.capaian_annual} ${kpi.satuan}` : '-'}
+                        </td>
+                        <td className="p-2 text-center">{kpi.months_reported} bln</td>
+                        <td className="p-2 text-center font-bold">
+                          <span className={`px-2 py-0.5 rounded text-[10px] ${
+                            kpi.status === 'Tercapai'
+                              ? 'bg-emerald-100 text-emerald-800 print:border print:border-emerald-600'
+                              : kpi.status === 'Belum Melapor'
+                              ? 'bg-slate-100 text-slate-600'
+                              : 'bg-rose-100 text-rose-800 print:border print:border-rose-600'
+                          }`}>
+                            {kpi.status}
+                          </span>
+                        </td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr>
+                      <td colSpan={7} className="p-3 text-center text-slate-400">
+                        Belum ada indikator KPI terdaftar untuk unit ini.
                       </td>
                     </tr>
-                  ))
-                ) : (
-                  <tr>
-                    <td colSpan={7} className="p-3 text-center text-slate-400">
-                      Belum ada indikator KPI terdaftar untuk unit ini.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
+
+        {/* 4.2 Grafik Tren Kinerja Per Indikator (Januari - Desember) */}
+        {unitIndikators.length > 0 && (
+          <div className="space-y-3 pt-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 break-inside-avoid">
+              <h4 className="font-bold text-slate-900 text-xs">
+                4.2 Grafik Tren Kinerja Per Indikator (Januari – Desember {report.report_year})
+              </h4>
+              <div className="flex flex-wrap items-center gap-2.5 text-[10px] font-bold text-slate-600 print:text-black">
+                <span className="flex items-center gap-1">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" /> Tercapai
+                </span>
+                <span className="flex items-center gap-1">
+                  <span className="w-2 h-2 rounded-full bg-amber-500 inline-block" /> Mendekati Target
+                </span>
+                <span className="flex items-center gap-1">
+                  <span className="w-2 h-2 rounded-full bg-red-500 inline-block" /> Tidak Tercapai
+                </span>
+                <span className="flex items-center gap-1">
+                  <span className="w-3.5 border-t-2 border-dashed border-emerald-500 inline-block" /> Garis Target
+                </span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 print:grid-cols-2 gap-3">
+              {unitIndikators.map(ind => (
+                <IndicatorTrendCard
+                  key={`print-ind-${ind.id}`}
+                  indikator={ind}
+                  capaianList={allCapaian}
+                  year={report.report_year}
+                  timeline={FULL_MONTHS_TIMELINE}
+                  printMode={true}
+                />
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* BAB V: HAMBATAN DAN UPAYA PEMECAHAN MASALAH */}
