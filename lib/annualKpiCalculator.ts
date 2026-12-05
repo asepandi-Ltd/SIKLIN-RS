@@ -3,6 +3,36 @@ import { AnnualKpiSummaryItem } from './annualReportTypes';
 import { normalizeUnit, MasterUnit } from './units';
 
 /**
+ * Deduplicates submitted monthly capaian entries for a specific indicator and year,
+ * keeping the single latest entry per month (1-12).
+ */
+export function getSubmittedMonthlyCapaianMap(
+  indikatorId: string,
+  allCapaian: Capaian[],
+  year: number
+): Map<number, Capaian> {
+  const monthMap = new Map<number, Capaian>();
+  allCapaian
+    .filter(
+      c => c.indikator_id === indikatorId && Number(c.tahun) === Number(year) && c.status_submit === 'Submitted'
+    )
+    .forEach(c => {
+      const m = Number(c.bulan);
+      const existing = monthMap.get(m);
+      if (!existing) {
+        monthMap.set(m, c);
+      } else {
+        const existingTime = new Date(existing.created_at || 0).getTime();
+        const currTime = new Date(c.created_at || 0).getTime();
+        if (currTime >= existingTime || (c.id.startsWith('cap-1') && !existing.id.startsWith('cap-1'))) {
+          monthMap.set(m, c);
+        }
+      }
+    });
+  return monthMap;
+}
+
+/**
  * Calculates official annual KPI performance per indicator based on existing SIPAKAR database.
  * Principle: One-time input, multi-use. Respects submitted vs draft, deduplicates months,
  * and uses appropriate aggregation (sum of ratio or weighted average based on formula/unit).
@@ -18,22 +48,9 @@ export function calculateAnnualKpiForIndicator(
   );
 
   const draftCaps = rawCaps.filter(c => c.status_submit === 'Draft');
-  const submittedRawCaps = rawCaps.filter(c => c.status_submit === 'Submitted');
 
   // 2. Deduplicate submitted monthly entries: take single latest entry for each month (1-12)
-  const monthMap = new Map<number, Capaian>();
-  submittedRawCaps.forEach(c => {
-    const existing = monthMap.get(c.bulan);
-    if (!existing) {
-      monthMap.set(c.bulan, c);
-    } else {
-      const existingTime = new Date(existing.created_at || 0).getTime();
-      const currTime = new Date(c.created_at || 0).getTime();
-      if (currTime >= existingTime || (c.id.startsWith('cap-1') && !existing.id.startsWith('cap-1'))) {
-        monthMap.set(c.bulan, c);
-      }
-    }
-  });
+  const monthMap = getSubmittedMonthlyCapaianMap(indikator.id, allCapaian, year);
 
   const submittedCaps = Array.from(monthMap.values()).sort((a, b) => a.bulan - b.bulan);
   const monthsReported = submittedCaps.length;

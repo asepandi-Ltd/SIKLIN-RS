@@ -17,6 +17,7 @@ import { useAppStore, Indikator, Capaian } from '@/lib/store';
 import { calculateAnnualKpiForUnit } from '@/lib/annualKpiCalculator';
 import DynamicTableBuilder from './DynamicTableBuilder';
 import IndicatorTrendCard, { FULL_MONTHS_TIMELINE } from '@/components/IndicatorTrendCard';
+import { generateUnitReportDocx, generateUnitReportPdf } from '@/lib/unitReportExportGenerator';
 import {
   getOrCreateUnitProfile,
   upsertUnitProfile,
@@ -59,7 +60,9 @@ import {
   ExternalLink,
   Printer,
   FileCheck,
-  TrendingUp
+  TrendingUp,
+  Download,
+  FileText
 } from 'lucide-react';
 import Swal from 'sweetalert2';
 import {
@@ -94,6 +97,7 @@ export default function UnitReportForm({
   const [activeStep, setActiveStep] = useState<number>(1);
   const [loading, setLoading] = useState<boolean>(true);
   const [savingProfile, setSavingProfile] = useState<boolean>(false);
+  const [exportingFormat, setExportingFormat] = useState<'word' | 'pdf' | null>(null);
 
   // Unit Data States
   const [profile, setProfile] = useState<AnnualUnitProfile | null>(null);
@@ -195,6 +199,63 @@ export default function UnitReportForm({
     const norm = normalizeUnit(i.unit);
     return norm ? norm.id === unit.id : i.unit === unit.name;
   });
+
+  const buildUnitExportPayload = () => ({
+    unit,
+    report,
+    profile,
+    staffing,
+    authorities,
+    programTables,
+    kpiList,
+    unitIndikators,
+    allCapaian,
+    obstacles,
+    plans,
+    pengaturan,
+    currentUser,
+    sectionProfile
+  });
+
+  const handleDownloadUnitWord = async () => {
+    setExportingFormat('word');
+    try {
+      await generateUnitReportDocx(buildUnitExportPayload());
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'success',
+        title: `Dokumen Word Unit ${unit.name} berhasil diunduh`,
+        showConfirmButton: false,
+        timer: 1800
+      });
+    } catch (err: any) {
+      console.error('Export Word unit error:', err);
+      Swal.fire('Gagal', err?.message || 'Gagal mengekspor dokumen Word.', 'error');
+    } finally {
+      setExportingFormat(null);
+    }
+  };
+
+  const handleDownloadUnitPdf = () => {
+    setExportingFormat('pdf');
+    try {
+      generateUnitReportPdf(buildUnitExportPayload());
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'success',
+        title: `Dokumen PDF Unit ${unit.name} berhasil diunduh`,
+        showConfirmButton: false,
+        timer: 1800
+      });
+    } catch (err: any) {
+      console.error('Export PDF unit error:', err);
+      Swal.fire('Gagal', err?.message || 'Gagal mengekspor dokumen PDF.', 'error');
+    } finally {
+      setExportingFormat(null);
+    }
+  };
 
   // Completeness check
   const completeness = {
@@ -1441,15 +1502,33 @@ export default function UnitReportForm({
               <div className="flex flex-wrap items-center gap-2 shrink-0">
                 <button
                   type="button"
-                  onClick={() => window.print()}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-black text-xs shadow-md transition-all hover:scale-105 active:scale-95"
+                  onClick={handleDownloadUnitWord}
+                  disabled={exportingFormat !== null}
+                  className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-60 text-white font-bold text-xs shadow-md transition-all cursor-pointer"
                 >
-                  <Printer size={16} /> Cetak / Simpan PDF
+                  <Download size={15} />
+                  {exportingFormat === 'word' ? 'Memproses Word...' : 'Download Word (.docx)'}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDownloadUnitPdf}
+                  disabled={exportingFormat !== null}
+                  className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-60 text-white font-bold text-xs shadow-md transition-all cursor-pointer"
+                >
+                  <FileText size={15} />
+                  {exportingFormat === 'pdf' ? 'Memproses PDF...' : 'Download PDF (.pdf)'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-black text-xs shadow-md transition-all hover:scale-105 active:scale-95 cursor-pointer"
+                >
+                  <Printer size={16} /> Cetak / Print
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveStep(1)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs border border-slate-700 transition-all"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs border border-slate-700 transition-all cursor-pointer"
                 >
                   Edit Data Formulir
                 </button>
@@ -2364,7 +2443,7 @@ function UnitPrintableDocument({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 print:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-4">
               {unitIndikators.map(ind => (
                 <IndicatorTrendCard
                   key={`print-ind-${ind.id}`}

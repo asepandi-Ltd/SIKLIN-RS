@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Indikator, Capaian, getJenisPengukuran } from "@/lib/store";
+import { getSubmittedMonthlyCapaianMap } from "@/lib/annualKpiCalculator";
 import {
   LineChart,
   Line,
@@ -77,24 +78,7 @@ export default function IndicatorTrendCard({
   printMode = false
 }: IndicatorTrendCardProps) {
   // Deduplicate submitted entries per month, keeping the latest record
-  const monthMap = new Map<number, Capaian>();
-  capaianList
-    .filter(
-      c => c.indikator_id === ind.id && Number(c.tahun) === Number(year) && c.status_submit === 'Submitted'
-    )
-    .forEach(c => {
-      const m = Number(c.bulan);
-      const existing = monthMap.get(m);
-      if (!existing) {
-        monthMap.set(m, c);
-      } else {
-        const existingTime = new Date(existing.created_at || 0).getTime();
-        const currTime = new Date(c.created_at || 0).getTime();
-        if (currTime >= existingTime || (c.id.startsWith('cap-1') && !existing.id.startsWith('cap-1'))) {
-          monthMap.set(m, c);
-        }
-      }
-    });
+  const monthMap = getSubmittedMonthlyCapaianMap(ind.id, capaianList, year);
 
   const points: IndicatorChartPoint[] = timeline.map(m => {
     const cap = monthMap.get(m.num);
@@ -144,18 +128,19 @@ export default function IndicatorTrendCard({
     ? 'bg-indigo-50 text-indigo-700'
     : 'bg-sky-50 text-sky-700';
 
-  const chartHeight = printMode ? 176 : 208;
+  const chartHeight = printMode ? 195 : 208;
+  const initWidth = printMode ? 640 : 320;
   const shouldAnimate = !(disableAnimation || printMode);
 
   return (
     <div
       className={`bg-white border border-slate-200/80 flex flex-col justify-between min-w-0 break-inside-avoid print:shadow-none print:border-slate-300 ${
-        printMode ? 'rounded-xl p-3.5 shadow-2xs' : 'rounded-2xl p-5 shadow-sm hover:shadow-md transition-shadow'
+        printMode ? 'rounded-xl p-4 shadow-2xs' : 'rounded-2xl p-5 shadow-sm hover:shadow-md transition-shadow'
       }`}
       style={{ printColorAdjust: 'exact', WebkitPrintColorAdjust: 'exact' }}
     >
       {/* Card Header */}
-      <div className={printMode ? 'mb-2 space-y-1.5' : 'mb-3 space-y-2'}>
+      <div className={printMode ? 'mb-2.5 space-y-1.5' : 'mb-3 space-y-2'}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="px-2 py-0.5 rounded-md text-[10px] font-black bg-slate-100 text-slate-700 border border-slate-200">
@@ -181,7 +166,7 @@ export default function IndicatorTrendCard({
       </div>
 
       {/* Chart Area */}
-      <div className={`w-full min-w-0 ${printMode ? 'h-44' : 'h-52'}`}>
+      <div className={`w-full min-w-0 overflow-hidden [&_.recharts-wrapper]:!max-w-full [&_svg.recharts-surface]:max-w-full ${printMode ? 'h-[195px]' : 'h-52'}`}>
         {reportedCount === 0 ? (
           <div className="h-full w-full rounded-xl bg-slate-50/70 border border-dashed border-slate-200 flex flex-col items-center justify-center text-center p-4">
             <BarChart3 size={24} className="text-slate-300 mb-1.5" />
@@ -189,7 +174,7 @@ export default function IndicatorTrendCard({
             <p className="text-[10px] text-slate-400 mt-0.5">Target standar: {targetPrefix} {ind.target} {satuan}</p>
           </div>
         ) : jenis === 'Jumlah' ? (
-          <ResponsiveContainer width="100%" height={chartHeight} minWidth={0} initialDimension={{ width: 320, height: chartHeight }}>
+          <ResponsiveContainer width="100%" height={chartHeight} minWidth={0} initialDimension={{ width: initWidth, height: chartHeight }}>
             <BarChart data={points} margin={{ top: 10, right: 12, left: -10, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
               <XAxis dataKey="name" stroke="#94a3b8" fontSize={10} tickLine={false} axisLine={false} fontWeight="bold" />
@@ -235,7 +220,7 @@ export default function IndicatorTrendCard({
             </BarChart>
           </ResponsiveContainer>
         ) : (
-          <ResponsiveContainer width="100%" height={chartHeight} minWidth={0} initialDimension={{ width: 320, height: chartHeight }}>
+          <ResponsiveContainer width="100%" height={chartHeight} minWidth={0} initialDimension={{ width: initWidth, height: chartHeight }}>
             <LineChart data={points} margin={{ top: 10, right: 12, left: -10, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
               <XAxis dataKey="name" stroke="#94a3b8" fontSize={10} tickLine={false} axisLine={false} fontWeight="bold" />
