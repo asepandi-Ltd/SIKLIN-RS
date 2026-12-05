@@ -104,7 +104,7 @@ export default function LaporanPage() {
   const isSuperAdminOrKasi = currentUser?.role === 'Super Admin' || currentUser?.role === 'Kepala Seksi' || currentUser?.role === 'Supervisor';
 
   return (
-    <div className="p-4 md:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 print:p-0 print:m-0 print:max-w-none print:space-y-0">
+    <div className="p-4 md:p-6 lg:p-8 w-full max-w-7xl min-w-0 mx-auto space-y-6 print:p-0 print:m-0 print:max-w-none print:space-y-0">
       {/* Cloud Database Sync Status Alert */}
       {isCloudActive === false && (
         <div className="bg-amber-50/90 border border-amber-300 rounded-xl p-3 text-xs text-amber-950 flex items-start gap-2.5 shadow-2xs print:hidden">
@@ -184,7 +184,7 @@ export default function LaporanPage() {
 
       {/* Main View Router */}
       {isKepalaUnit || unitMode ? (
-        <div className="space-y-4 print:space-y-0">
+        <div className="space-y-4 w-full min-w-0 print:space-y-0">
           {/* Year selector for Kepala Unit view */}
           <div className="bg-white rounded-xl p-3 border border-slate-200/80 shadow-2xs flex items-center justify-between print:hidden">
             <div className="flex items-center gap-2 text-xs font-bold text-slate-700">

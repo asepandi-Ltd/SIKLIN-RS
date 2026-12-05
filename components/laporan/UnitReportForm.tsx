@@ -507,7 +507,7 @@ export default function UnitReportForm({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 min-w-0">
       {/* Unit Overview Header */}
       <div className="bg-gradient-to-r from-teal-900 via-teal-800 to-slate-900 rounded-2xl p-6 text-white shadow-md relative overflow-hidden print:hidden">
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -600,7 +600,7 @@ export default function UnitReportForm({
       </div>
 
       {/* STEP CONTENT CONTAINER */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6">
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 min-w-0 print:border-none print:shadow-none print:p-0">
         {/* ========================================================= */}
         {/* STEP 1: PROFIL UNIT */}
         {/* ========================================================= */}
@@ -1484,10 +1484,10 @@ export default function UnitReportForm({
         {/* STEP 7: PRATINJAU & CETAK DOKUMEN LAPORAN TAHUNAN UNIT */}
         {/* ========================================================= */}
         {activeStep === 7 && (
-          <div className="space-y-6">
+          <div className="space-y-6 min-w-0 w-full">
             {/* Top Action Toolbar (Screen Only) */}
-            <div className="bg-slate-900 text-white rounded-2xl p-4 sm:p-5 shadow-lg border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4 print:hidden">
-              <div className="space-y-1">
+            <div className="bg-slate-900 text-white rounded-2xl p-4 sm:p-5 shadow-lg border border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-4 print:hidden">
+              <div className="space-y-1 min-w-0">
                 <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-teal-500/20 text-teal-300 border border-teal-400/30">
                   <Printer size={13} /> Modul Cetak Resmi Unit
                 </div>
@@ -1499,7 +1499,7 @@ export default function UnitReportForm({
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={handleDownloadUnitWord}
@@ -2125,7 +2125,7 @@ function UnitPrintableDocument({
   const persenKpi = totalKpi > 0 ? Math.round((tercapaiKpi / totalKpi) * 100) : 0;
 
   return (
-    <div className="bg-white rounded-2xl p-6 sm:p-10 border border-slate-200/90 shadow-md max-w-4xl mx-auto space-y-8 font-sans text-slate-800 print:border-none print:shadow-none print:p-0 print:max-w-none print:space-y-6 print:text-black">
+    <div className="bg-white rounded-2xl p-6 sm:p-10 border border-slate-200/90 shadow-md w-full max-w-4xl min-w-0 mx-auto space-y-8 font-sans text-slate-800 print:border-none print:shadow-none print:p-0 print:max-w-none print:space-y-6 print:text-black">
       {/* KOP SURAT RESMI RSUD AL-MULK */}
       <div className="border-b-4 border-double border-slate-900 pb-3 text-center space-y-1">
         <h3 className="text-xs sm:text-sm font-bold tracking-widest text-slate-800 uppercase">
@@ -2313,23 +2313,30 @@ function UnitPrintableDocument({
                     <thead className="bg-slate-100 font-bold border-b border-slate-200 text-slate-800">
                       <tr>
                         <th className="p-2 w-8 text-center">No</th>
-                        {tbl.columns_definition.map(col => (
-                          <th key={col.key} className="p-2">
-                            {col.label}
-                          </th>
-                        ))}
+                        {tbl.columns_definition.map((col, cIdx) => {
+                          const colKey = col.key || (col as any).id || `col-${cIdx}`;
+                          return (
+                            <th key={colKey} className="p-2">
+                              {col.label}
+                            </th>
+                          );
+                        })}
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       {tbl.rows_data && tbl.rows_data.length > 0 ? (
                         tbl.rows_data.map((row, rIdx) => (
-                          <tr key={rIdx}>
+                          <tr key={row.id || rIdx}>
                             <td className="p-2 text-center text-slate-500">{rIdx + 1}</td>
-                            {tbl.columns_definition.map(col => (
-                              <td key={col.key} className="p-2">
-                                {row[col.key] !== undefined && row[col.key] !== null ? String(row[col.key]) : '-'}
-                              </td>
-                            ))}
+                            {tbl.columns_definition.map((col, cIdx) => {
+                              const colKey = col.key || (col as any).id || `col-${cIdx}`;
+                              const val = row[colKey] !== undefined ? row[colKey] : (row as any).col_values?.[colKey];
+                              return (
+                                <td key={colKey} className="p-2">
+                                  {val !== undefined && val !== null ? String(val) : '-'}
+                                </td>
+                              );
+                            })}
                           </tr>
                         ))
                       ) : (

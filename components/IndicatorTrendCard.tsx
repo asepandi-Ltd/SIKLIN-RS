@@ -129,8 +129,138 @@ export default function IndicatorTrendCard({
     : 'bg-sky-50 text-sky-700';
 
   const chartHeight = printMode ? 195 : 208;
-  const initWidth = printMode ? 640 : 320;
   const shouldAnimate = !(disableAnimation || printMode);
+
+  const chartElement =
+    jenis === 'Jumlah' ? (
+      <BarChart
+        width={printMode ? 620 : undefined}
+        height={printMode ? chartHeight : undefined}
+        data={points}
+        margin={{ top: 10, right: 12, left: -10, bottom: 0 }}
+      >
+        <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
+        <XAxis dataKey="name" stroke="#94a3b8" fontSize={10} tickLine={false} axisLine={false} fontWeight="bold" />
+        <YAxis stroke="#94a3b8" fontSize={10} tickLine={false} axisLine={false} domain={[0, yMax]} fontWeight="bold" />
+        <Tooltip
+          content={({ active, payload }) => {
+            if (!active || !payload || !payload.length) return null;
+            const p = payload[0].payload as IndicatorChartPoint;
+            return (
+              <div className="bg-white border border-slate-200 shadow-lg rounded-xl p-2.5 text-[11px] space-y-1">
+                <p className="font-black text-slate-800">{p.fullName} {year}</p>
+                <p className="text-slate-600">
+                  Realisasi: <strong className="text-teal-700">{p.realisasi !== null ? `${p.realisasi} ${satuan}` : '-'}</strong>
+                </p>
+                <p className="text-slate-500">
+                  Target: <strong>{targetPrefix} {p.target} {satuan}</strong>
+                </p>
+                {p.status && (
+                  <p className="font-bold" style={{ color: getStatusColor(p.status) }}>
+                    Status: {p.status}
+                  </p>
+                )}
+              </div>
+            );
+          }}
+        />
+        <ReferenceLine
+          y={Number(ind.target)}
+          stroke="#10b981"
+          strokeDasharray="4 4"
+          strokeWidth={1.5}
+        />
+        <Bar
+          dataKey="realisasi"
+          name={`Realisasi (${satuan || 'Jumlah'})`}
+          radius={[5, 5, 0, 0]}
+          isAnimationActive={shouldAnimate}
+        >
+          {points.map((entry, idx) => (
+            <Cell key={`bar-${ind.id}-${idx}`} fill={getStatusColor(entry.status, '#0d9488')} />
+          ))}
+        </Bar>
+      </BarChart>
+    ) : (
+      <LineChart
+        width={printMode ? 620 : undefined}
+        height={printMode ? chartHeight : undefined}
+        data={points}
+        margin={{ top: 10, right: 12, left: -10, bottom: 0 }}
+      >
+        <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
+        <XAxis dataKey="name" stroke="#94a3b8" fontSize={10} tickLine={false} axisLine={false} fontWeight="bold" />
+        <YAxis
+          stroke="#94a3b8"
+          fontSize={10}
+          tickLine={false}
+          axisLine={false}
+          domain={[0, yMax]}
+          unit={jenis === 'Persentase' ? '%' : ''}
+          fontWeight="bold"
+        />
+        <Tooltip
+          content={({ active, payload }) => {
+            if (!active || !payload || !payload.length) return null;
+            const p = payload[0].payload as IndicatorChartPoint;
+            return (
+              <div className="bg-white border border-slate-200 shadow-lg rounded-xl p-2.5 text-[11px] space-y-1">
+                <p className="font-black text-slate-800">{p.fullName} {year}</p>
+                <p className="text-slate-600">
+                  Realisasi: <strong className="text-teal-700">{p.realisasi !== null ? `${p.realisasi}${jenis === 'Persentase' ? '%' : ` ${satuan}`}` : '-'}</strong>
+                </p>
+                {p.numerator !== undefined && p.denominator !== undefined && (
+                  <p className="text-[10px] text-slate-400">
+                    Num/Denom: {p.numerator} / {p.denominator}
+                  </p>
+                )}
+                <p className="text-slate-500">
+                  Target: <strong>{targetPrefix} {p.target}{jenis === 'Persentase' ? '%' : ` ${satuan}`}</strong>
+                </p>
+                {p.status && (
+                  <p className="font-bold" style={{ color: getStatusColor(p.status) }}>
+                    Status: {p.status}
+                  </p>
+                )}
+              </div>
+            );
+          }}
+        />
+        <ReferenceLine
+          y={Number(ind.target)}
+          stroke={jenis === 'Durasi' ? '#f59e0b' : '#10b981'}
+          strokeDasharray="4 4"
+          strokeWidth={1.5}
+        />
+        <Line
+          type="monotone"
+          dataKey="realisasi"
+          name={`Capaian (${satuan})`}
+          stroke={primaryStroke}
+          strokeWidth={2.5}
+          connectNulls={true}
+          isAnimationActive={shouldAnimate}
+          dot={(props: any) => {
+            const { cx, cy, payload } = props;
+            if (cx === undefined || cy === undefined || payload?.realisasi === null) {
+              return <g key={`empty-${props.index}`} />;
+            }
+            return (
+              <circle
+                key={`dot-${ind.id}-${props.index}`}
+                cx={cx}
+                cy={cy}
+                r={4}
+                fill={getStatusColor(payload.status, primaryStroke)}
+                stroke="#ffffff"
+                strokeWidth={1.5}
+              />
+            );
+          }}
+          activeDot={{ r: 6 }}
+        />
+      </LineChart>
+    );
 
   return (
     <div
@@ -166,134 +296,20 @@ export default function IndicatorTrendCard({
       </div>
 
       {/* Chart Area */}
-      <div className={`w-full min-w-0 overflow-hidden [&_.recharts-wrapper]:!max-w-full [&_svg.recharts-surface]:max-w-full ${printMode ? 'h-[195px]' : 'h-52'}`}>
+      <div className={`w-full min-w-0 ${printMode ? 'h-[195px]' : 'h-52'}`}>
         {reportedCount === 0 ? (
           <div className="h-full w-full rounded-xl bg-slate-50/70 border border-dashed border-slate-200 flex flex-col items-center justify-center text-center p-4">
             <BarChart3 size={24} className="text-slate-300 mb-1.5" />
             <p className="text-xs font-bold text-slate-400">Belum ada data realisasi submitted tahun {year}</p>
             <p className="text-[10px] text-slate-400 mt-0.5">Target standar: {targetPrefix} {ind.target} {satuan}</p>
           </div>
-        ) : jenis === 'Jumlah' ? (
-          <ResponsiveContainer width="100%" height={chartHeight} minWidth={0} initialDimension={{ width: initWidth, height: chartHeight }}>
-            <BarChart data={points} margin={{ top: 10, right: 12, left: -10, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
-              <XAxis dataKey="name" stroke="#94a3b8" fontSize={10} tickLine={false} axisLine={false} fontWeight="bold" />
-              <YAxis stroke="#94a3b8" fontSize={10} tickLine={false} axisLine={false} domain={[0, yMax]} fontWeight="bold" />
-              <Tooltip
-                content={({ active, payload }) => {
-                  if (!active || !payload || !payload.length) return null;
-                  const p = payload[0].payload as IndicatorChartPoint;
-                  return (
-                    <div className="bg-white border border-slate-200 shadow-lg rounded-xl p-2.5 text-[11px] space-y-1">
-                      <p className="font-black text-slate-800">{p.fullName} {year}</p>
-                      <p className="text-slate-600">
-                        Realisasi: <strong className="text-teal-700">{p.realisasi !== null ? `${p.realisasi} ${satuan}` : '-'}</strong>
-                      </p>
-                      <p className="text-slate-500">
-                        Target: <strong>{targetPrefix} {p.target} {satuan}</strong>
-                      </p>
-                      {p.status && (
-                        <p className="font-bold" style={{ color: getStatusColor(p.status) }}>
-                          Status: {p.status}
-                        </p>
-                      )}
-                    </div>
-                  );
-                }}
-              />
-              <ReferenceLine
-                y={Number(ind.target)}
-                stroke="#10b981"
-                strokeDasharray="4 4"
-                strokeWidth={1.5}
-              />
-              <Bar
-                dataKey="realisasi"
-                name={`Realisasi (${satuan || 'Jumlah'})`}
-                radius={[5, 5, 0, 0]}
-                isAnimationActive={shouldAnimate}
-              >
-                {points.map((entry, idx) => (
-                  <Cell key={`bar-${ind.id}-${idx}`} fill={getStatusColor(entry.status, '#0d9488')} />
-                ))}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
+        ) : printMode ? (
+          <div className="w-full overflow-x-auto flex justify-center print:overflow-visible">
+            {chartElement}
+          </div>
         ) : (
-          <ResponsiveContainer width="100%" height={chartHeight} minWidth={0} initialDimension={{ width: initWidth, height: chartHeight }}>
-            <LineChart data={points} margin={{ top: 10, right: 12, left: -10, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
-              <XAxis dataKey="name" stroke="#94a3b8" fontSize={10} tickLine={false} axisLine={false} fontWeight="bold" />
-              <YAxis
-                stroke="#94a3b8"
-                fontSize={10}
-                tickLine={false}
-                axisLine={false}
-                domain={[0, yMax]}
-                unit={jenis === 'Persentase' ? '%' : ''}
-                fontWeight="bold"
-              />
-              <Tooltip
-                content={({ active, payload }) => {
-                  if (!active || !payload || !payload.length) return null;
-                  const p = payload[0].payload as IndicatorChartPoint;
-                  return (
-                    <div className="bg-white border border-slate-200 shadow-lg rounded-xl p-2.5 text-[11px] space-y-1">
-                      <p className="font-black text-slate-800">{p.fullName} {year}</p>
-                      <p className="text-slate-600">
-                        Realisasi: <strong className="text-teal-700">{p.realisasi !== null ? `${p.realisasi}${jenis === 'Persentase' ? '%' : ` ${satuan}`}` : '-'}</strong>
-                      </p>
-                      {p.numerator !== undefined && p.denominator !== undefined && (
-                        <p className="text-[10px] text-slate-400">
-                          Num/Denom: {p.numerator} / {p.denominator}
-                        </p>
-                      )}
-                      <p className="text-slate-500">
-                        Target: <strong>{targetPrefix} {p.target}{jenis === 'Persentase' ? '%' : ` ${satuan}`}</strong>
-                      </p>
-                      {p.status && (
-                        <p className="font-bold" style={{ color: getStatusColor(p.status) }}>
-                          Status: {p.status}
-                        </p>
-                      )}
-                    </div>
-                  );
-                }}
-              />
-              <ReferenceLine
-                y={Number(ind.target)}
-                stroke={jenis === 'Durasi' ? '#f59e0b' : '#10b981'}
-                strokeDasharray="4 4"
-                strokeWidth={1.5}
-              />
-              <Line
-                type="monotone"
-                dataKey="realisasi"
-                name={`Capaian (${satuan})`}
-                stroke={primaryStroke}
-                strokeWidth={2.5}
-                connectNulls={true}
-                isAnimationActive={shouldAnimate}
-                dot={(props: any) => {
-                  const { cx, cy, payload } = props;
-                  if (cx === undefined || cy === undefined || payload?.realisasi === null) {
-                    return <g key={`empty-${props.index}`} />;
-                  }
-                  return (
-                    <circle
-                      key={`dot-${ind.id}-${props.index}`}
-                      cx={cx}
-                      cy={cy}
-                      r={4}
-                      fill={getStatusColor(payload.status, primaryStroke)}
-                      stroke="#ffffff"
-                      strokeWidth={1.5}
-                    />
-                  );
-                }}
-                activeDot={{ r: 6 }}
-              />
-            </LineChart>
+          <ResponsiveContainer width="100%" height={chartHeight} minWidth={0}>
+            {chartElement}
           </ResponsiveContainer>
         )}
       </div>
