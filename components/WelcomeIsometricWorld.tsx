@@ -40,11 +40,28 @@ export default function WelcomeIsometricWorld() {
       await new Promise((resolve) => setTimeout(resolve, 450));
 
       const identifier = email.trim().toLowerCase();
-      const matchedUser = users.find(
-        (u) =>
-          u.email.toLowerCase() === identifier ||
-          u.nama.toLowerCase() === identifier
-      );
+      const findUser = (list: typeof users) =>
+        list.find(
+          (u) =>
+            u.email.toLowerCase() === identifier ||
+            u.email.split("@")[0].toLowerCase() === identifier ||
+            u.nama.toLowerCase() === identifier
+        );
+
+      let matchedUser = findUser(users);
+      if (!matchedUser) {
+        await initializeSupabase();
+        matchedUser = findUser(useAppStore.getState().users);
+      }
+
+      const navigateToDashboard = () => {
+        router.push("/dashboard");
+        setTimeout(() => {
+          if (typeof window !== "undefined" && !window.location.pathname.startsWith("/dashboard")) {
+            window.location.assign("/dashboard");
+          }
+        }, 500);
+      };
 
       if (matchedUser && password === "123456") {
         setCurrentUser(matchedUser);
@@ -58,18 +75,22 @@ export default function WelcomeIsometricWorld() {
           title: "Selamat Datang di SIPAKAR!",
           text: `Halo ${matchedUser.nama} (${matchedUser.role})`,
           showConfirmButton: false,
-          timer: 1100
+          timer: 1000
         });
 
-        router.push("/dashboard");
-      } else if (identifier === "admin@sipakar.id" && password === "admin") {
-        const defaultAdmin = users.find((u) => u.role === "Super Admin") || users[0];
+        navigateToDashboard();
+      } else if (
+        (identifier === "admin@sipakar.id" || identifier === "admin") &&
+        (password === "admin" || password === "123456")
+      ) {
+        const currentList = useAppStore.getState().users;
+        const defaultAdmin = currentList.find((u) => u.role === "Super Admin") || currentList[0];
         setCurrentUser(defaultAdmin);
         try {
           document.cookie = "sb-mock-auth-token=true; path=/";
           localStorage.setItem("sipakar_auth", "true");
         } catch {}
-        router.push("/dashboard");
+        navigateToDashboard();
       } else {
         Swal.fire({
           icon: "error",
@@ -131,34 +152,41 @@ export default function WelcomeIsometricWorld() {
 
       {/* Center Login Stack */}
       <div className="relative z-10 w-full max-w-[360px] flex flex-col items-center">
-        {/* White Rounded Logo Card */}
-        <div className="w-24 h-24 rounded-2xl bg-white shadow-xl flex flex-col items-center justify-center p-3 mb-5">
-          {pengaturan?.logo ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={pengaturan.logo}
-              alt="Logo RSUD Al-Mulk"
-              className="w-16 h-16 object-contain"
+        {/* White Rounded Logo Card (Logo Kemenkes) */}
+        <div className="w-28 h-24 rounded-2xl bg-white shadow-xl flex flex-col items-center justify-center px-3 py-2.5 mb-5">
+          <svg
+            viewBox="0 0 120 76"
+            className="w-16 h-12"
+            role="img"
+            aria-label="Logo Kemenkes"
+          >
+            {/* Top lobe (teal) */}
+            <path
+              d="M52 10 C52 4.5 56.5 1 61.5 1 C66.5 1 70 5.5 70 11 C70 21 61 29 56 34 C51 28 52 18 52 10 Z"
+              fill="#16B3AC"
             />
-          ) : (
-            <>
-              <svg viewBox="0 0 64 56" className="w-12 h-11" aria-hidden="true">
-                {/* Bakti Husada / Kemenkes-inspired healthcare cross & leaf emblem */}
-                <path
-                  d="M32 6 C25 6 20 11 20 18 L20 22 L12 22 C8 22 5 25 5 29 C5 33 8 36 12 36 L20 36 L20 44 C20 48 23 51 27 51 L37 51 C41 51 44 48 44 44 L44 36 L52 36 C56 36 59 33 59 29 C59 25 56 22 52 22 L44 22 L44 18 C44 11 39 6 32 6 Z"
-                  fill="#10B981"
-                />
-                <path
-                  d="M32 11 C28 11 25 14 25 18 L25 26 L16 26 C13 26 11 28 11 30.5 C11 33 13 35 16 35 L25 35 L25 43 C25 45.5 27 47 29.5 47 L34.5 47 C37 47 39 45.5 39 43 L39 35 L48 35 C51 35 53 33 53 30.5 C53 28 51 26 48 26 L39 26 L39 18 C39 14 36 11 32 11 Z"
-                  fill="#84CC16"
-                />
-                <circle cx="32" cy="29" r="6" fill="#0EA5E9" />
-              </svg>
-              <span className="mt-1 text-[11px] font-extrabold tracking-tight text-[#0d7c75]">
-                SIPAKAR
-              </span>
-            </>
-          )}
+            {/* Bottom lobe (teal) */}
+            <path
+              d="M52 66 C52 71.5 56.5 75 61.5 75 C66.5 75 70 70.5 70 65 C70 55 61 47 56 42 C51 48 52 58 52 66 Z"
+              fill="#16B3AC"
+            />
+            {/* Left wing (teal) */}
+            <path
+              d="M18 32 C12 32 8 36.5 8 41.5 C8 46.5 12.5 50 18 50 C29 50 38 42 46 38 C38 34 29 32 18 32 Z"
+              fill="#0FA39C"
+            />
+            {/* Right heart/leaf accent (lime green) */}
+            <path
+              d="M66 38 C73 29 84 22 95 25 C103 27 107 34 104 41 C101 49 91 54 81 51 C74 49 69 44 66 38 Z"
+              fill="#B4D334"
+            />
+            {/* Center bridge */}
+            <circle cx="57" cy="38" r="10.5" fill="#16B3AC" />
+            <circle cx="66" cy="38" r="7.5" fill="#99CA3C" opacity="0.92" />
+          </svg>
+          <span className="mt-0.5 text-[15px] font-extrabold tracking-tight text-[#0D7C75] leading-none">
+            Kemenkes
+          </span>
         </div>
 
         {/* Period / Institution Pill Badge */}

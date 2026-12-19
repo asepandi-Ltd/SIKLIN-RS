@@ -8,6 +8,7 @@ import {
   DynamicTableColumn
 } from '@/lib/annualReportTypes';
 import { getDefaultProgramTableForUnit } from '@/lib/defaultUnitPrograms';
+import { normalizeProgramTable } from '@/lib/annualReportService';
 import {
   Plus,
   Trash2,
@@ -48,8 +49,9 @@ export default function DynamicTableBuilder({
   onSaveTable,
   onDeleteTable
 }: DynamicTableBuilderProps) {
-  // Ensure we always have at least one table
-  const initialList = tables.length > 0 ? tables : [getDefaultProgramTableForUnit(reportId, unitId)];
+  // Ensure we always have at least one table and every column/row is normalized
+  const rawInitial = tables.length > 0 ? tables : [getDefaultProgramTableForUnit(reportId, unitId)];
+  const initialList = rawInitial.map(normalizeProgramTable);
   const [currentTables, setCurrentTables] = useState<AnnualUnitProgramTable[]>(initialList);
   const [activeTableId, setActiveTableId] = useState<string>(initialList[0]?.id || '');
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState<Record<string, boolean>>({});
@@ -83,9 +85,10 @@ export default function DynamicTableBuilder({
   /* eslint-disable react-hooks/exhaustive-deps */
   useEffect(() => {
     if (tables.length > 0) {
-      setCurrentTables(tables);
-      if (!tables.some(t => t.id === activeTableId)) {
-        setActiveTableId(tables[0].id);
+      const normalized = tables.map(normalizeProgramTable);
+      setCurrentTables(normalized);
+      if (!normalized.some(t => t.id === activeTableId)) {
+        setActiveTableId(normalized[0].id);
       }
     }
   }, [tables, unitId]);
@@ -391,9 +394,15 @@ export default function DynamicTableBuilder({
 
   // 4. OPEN COLUMN MODAL (ADD OR EDIT)
   const handleOpenAddColumn = () => {
+    const existingKeys = new Set((activeTable?.columns_definition || []).map(c => c.key));
+    let newKey = `c_${Date.now().toString(36)}`;
+    let counter = 1;
+    while (existingKeys.has(newKey)) {
+      newKey = `c_${Date.now().toString(36)}_${counter++}`;
+    }
     setEditingCol({
       isNew: true,
-      colKey: `c_${Date.now().toString(36)}`,
+      colKey: newKey,
       label: '',
       type: 'text',
       align: 'left'
@@ -401,10 +410,11 @@ export default function DynamicTableBuilder({
     setIsColModalOpen(true);
   };
 
-  const handleOpenEditColumn = (col: DynamicTableColumn) => {
+  const handleOpenEditColumn = (col: DynamicTableColumn, colIdx: number) => {
+    const resolvedKey = col.key || (col as any).id || `c${colIdx + 1}`;
     setEditingCol({
       isNew: false,
-      colKey: col.key,
+      colKey: resolvedKey,
       label: col.label,
       type: (col.type as any) || 'text',
       align: col.align || 'left'
@@ -536,12 +546,12 @@ export default function DynamicTableBuilder({
 
   // 9. CELL CHANGE (Direct spreadsheet inline edit)
   const handleCellChange = (rowIndex: number, colKey: string, value: any) => {
-    if (!activeTable) return;
+    if (!activeTable || !colKey || colKey === 'undefined') return;
     const nextRows = [...(activeTable.rows_data || [])];
-    nextRows[rowIndex] = {
-      ...nextRows[rowIndex],
-      [colKey]: value
-    };
+    const currentRow = { ...(nextRows[rowIndex] || {}) };
+    delete (currentRow as any)['undefined'];
+    currentRow[colKey] = value;
+    nextRows[rowIndex] = currentRow;
 
     const next = currentTables.map(t => {
       if (t.id === activeTable.id) {
@@ -770,9 +780,11 @@ export default function DynamicTableBuilder({
                       Aksi
                     </th>
                   )}
-                  {activeTable.columns_definition.map((col, cIdx) => (
+                  {activeTable.columns_definition.map((col, cIdx) => {
+                    const colKey = col.key || (col as any).id || `c${cIdx + 1}`;
+                    return (
                     <th
-                      key={col.key}
+                      key={colKey}
                       style={{ width: col.width ? `${col.width}px` : 'auto' }}
                       className="p-3 border-r border-slate-800 text-slate-100 group relative"
                     >
@@ -801,14 +813,14 @@ export default function DynamicTableBuilder({
                               </button>
                             )}
                             <button
-                              onClick={() => handleOpenEditColumn(col)}
+                              onClick={() => handleOpenEditColumn(col, cIdx)}
                               className="text-amber-400 hover:text-amber-300 p-0.5"
                               title="Pengaturan kolom"
                             >
                               <Edit2 size={12} />
                             </button>
                             <button
-                              onClick={() => handleDeleteColumn(col.key)}
+                              onClick={() => handleDeleteColumn(colKey)}
                               className="text-rose-400 hover:text-rose-300 p-0.5"
                               title="Hapus kolom"
                             >
@@ -821,7 +833,8 @@ export default function DynamicTableBuilder({
                         Tipe: {col.type} | Alur: {col.align || 'left'}
                       </span>
                     </th>
-                  ))}
+                    );
+                  })}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200 bg-white">
@@ -839,11 +852,12 @@ export default function DynamicTableBuilder({
                           </button>
                         </td>
                       )}
-                      {activeTable.columns_definition.map(col => {
-                        const cellVal = row[col.key] ?? '';
+                      {activeTable.columns_definition.map((col, cIdx) => {
+                        const colKey = col.key || (col as any).id || `c${cIdx + 1}`;
+                        const cellVal = row[colKey] ?? (row as any).col_values?.[colKey] ?? '';
                         return (
                           <td
-                            key={col.key}
+                            key={colKey}
                             className="p-1 border-r border-slate-200"
                             style={{ textAlign: col.align || 'left' }}
                           >
@@ -855,7 +869,7 @@ export default function DynamicTableBuilder({
                               <textarea
                                 rows={2}
                                 value={cellVal}
-                                onChange={e => handleCellChange(rIdx, col.key, e.target.value)}
+                                onChange={e => handleCellChange(rIdx, colKey, e.target.value)}
                                 className="w-full px-2.5 py-1.5 bg-transparent hover:bg-slate-100/60 focus:bg-white focus:ring-2 focus:ring-teal-500/20 rounded border border-transparent focus:border-teal-500 outline-none text-xs text-slate-800 transition-all resize-y"
                                 placeholder="..."
                               />
@@ -863,7 +877,7 @@ export default function DynamicTableBuilder({
                               <input
                                 type={col.type === 'number' ? 'number' : col.type === 'date' ? 'date' : 'text'}
                                 value={cellVal}
-                                onChange={e => handleCellChange(rIdx, col.key, e.target.value)}
+                                onChange={e => handleCellChange(rIdx, colKey, e.target.value)}
                                 className="w-full px-2.5 py-2 bg-transparent hover:bg-slate-100/60 focus:bg-white focus:ring-2 focus:ring-teal-500/20 rounded border border-transparent focus:border-teal-500 outline-none text-xs text-slate-800 transition-all font-medium"
                                 placeholder="..."
                               />

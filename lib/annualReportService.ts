@@ -7,6 +7,7 @@ import {
   AnnualUnitStaffing,
   AnnualUnitAuthority,
   AnnualUnitProgramTable,
+  DynamicTableColumn,
   AnnualUnitObstacle,
   AnnualUnitPlan,
   AnnualSectionPlan,
@@ -494,6 +495,59 @@ import {
 // ==========================================
 // 5. Dynamic Table Builder (Modul 6.3)
 // ==========================================
+export function normalizeProgramTable(table: AnnualUnitProgramTable): AnnualUnitProgramTable {
+  const seenKeys = new Set<string>();
+  const rawCols = Array.isArray(table.columns_definition) ? table.columns_definition : [];
+  const normalizedCols: DynamicTableColumn[] = rawCols.map((col: any, idx: number) => {
+    let key = String(col?.key || col?.id || `c${idx + 1}`).trim();
+    if (!key || key === 'undefined' || key === 'null') {
+      key = `c${idx + 1}`;
+    }
+    while (seenKeys.has(key)) {
+      key = `${key}_${idx + 1}`;
+    }
+    seenKeys.add(key);
+
+    return {
+      key,
+      label: col?.label || `Kolom ${idx + 1}`,
+      type: (col?.type as DynamicTableColumn['type']) || 'text',
+      width: col?.width,
+      align: col?.align || 'left'
+    };
+  });
+
+  const rawRows = Array.isArray(table.rows_data) ? table.rows_data : [];
+  const normalizedRows: Record<string, any>[] = rawRows.map((row: any) => {
+    const source = row && typeof row === 'object' ? row : {};
+    const nested = source.col_values && typeof source.col_values === 'object' ? source.col_values : {};
+    const flatRow: Record<string, any> = {};
+
+    normalizedCols.forEach((col, idx) => {
+      const legacyColId = (rawCols[idx] as any)?.id;
+      const val =
+        source[col.key] !== undefined
+          ? source[col.key]
+          : legacyColId && source[legacyColId] !== undefined
+          ? source[legacyColId]
+          : nested[col.key] !== undefined
+          ? nested[col.key]
+          : legacyColId && nested[legacyColId] !== undefined
+          ? nested[legacyColId]
+          : '';
+      flatRow[col.key] = val;
+    });
+
+    return flatRow;
+  });
+
+  return {
+    ...table,
+    columns_definition: normalizedCols,
+    rows_data: normalizedRows
+  };
+}
+
 export async function getUnitProgramTables(reportId: string, unitId?: string): Promise<AnnualUnitProgramTable[]> {
   let list: AnnualUnitProgramTable[] = [];
 
@@ -503,7 +557,7 @@ export async function getUnitProgramTables(reportId: string, unitId?: string): P
       if (unitId) query = query.eq('unit_id', unitId);
       const { data, error } = await query.order('sort_order', { ascending: true });
       if (!error && data && data.length > 0) {
-        list = data as AnnualUnitProgramTable[];
+        list = (data as AnnualUnitProgramTable[]).map(normalizeProgramTable);
         const stored = getStored<AnnualUnitProgramTable[]>(`sipakar_progtables_${reportId}`, []);
         const otherUnits = unitId ? stored.filter(t => t.unit_id !== unitId) : [];
         setStored(`sipakar_progtables_${reportId}`, [...otherUnits, ...list]);
@@ -515,13 +569,13 @@ export async function getUnitProgramTables(reportId: string, unitId?: string): P
   }
 
   if (list.length === 0) {
-    const all = getStored<AnnualUnitProgramTable[]>(`sipakar_progtables_${reportId}`, []);
+    const all = getStored<AnnualUnitProgramTable[]>(`sipakar_progtables_${reportId}`, []).map(normalizeProgramTable);
     list = unitId ? all.filter(t => t.unit_id === unitId) : all;
   }
 
   // If specific unit has no tables yet, provide default authentic template
   if (unitId && list.length === 0) {
-    const defaultTable = getDefaultProgramTableForUnit(reportId, unitId);
+    const defaultTable = normalizeProgramTable(getDefaultProgramTableForUnit(reportId, unitId));
     await upsertUnitProgramTable(defaultTable);
     return [defaultTable];
   }
@@ -530,18 +584,19 @@ export async function getUnitProgramTables(reportId: string, unitId?: string): P
 }
 
 export async function upsertUnitProgramTable(table: AnnualUnitProgramTable): Promise<boolean> {
-  const all = getStored<AnnualUnitProgramTable[]>(`sipakar_progtables_${table.report_id}`, []);
-  const idx = all.findIndex(t => t.id === table.id);
+  const cleanTable = normalizeProgramTable(table);
+  const all = getStored<AnnualUnitProgramTable[]>(`sipakar_progtables_${cleanTable.report_id}`, []);
+  const idx = all.findIndex(t => t.id === cleanTable.id);
   if (idx >= 0) {
-    all[idx] = table;
+    all[idx] = cleanTable;
   } else {
-    all.push(table);
+    all.push(cleanTable);
   }
-  setStored(`sipakar_progtables_${table.report_id}`, all);
+  setStored(`sipakar_progtables_${cleanTable.report_id}`, all);
 
   if (await checkAnnualTablesExist()) {
     try {
-      await supabase.from('annual_unit_program_tables').upsert(table);
+      await supabase.from('annual_unit_program_tables').upsert(cleanTable);
     } catch (err) {
       logDbError('upsertUnitProgramTable catch', err);
     }
@@ -1123,7 +1178,9 @@ export async function pullAllCloudDataToLocal(reportId = 'rep-2026'): Promise<{ 
 
     // 6. Dynamic tables
     const { data: prog } = await supabase.from('annual_unit_program_tables').select('*').eq('report_id', reportId);
-    if (prog && prog.length > 0) setStored(`sipakar_progtables_${reportId}`, prog);
+    if (prog && prog.length > 0) {
+      setStored(`sipakar_progtables_${reportId}`, (prog as AnnualUnitProgramTable[]).map(normalizeProgramTable));
+    }
 
     // 7. Obstacles
     const { data: obs } = await supabase.from('annual_unit_obstacles').select('*').eq('report_id', reportId);

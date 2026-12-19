@@ -41,46 +41,37 @@ async function seedDefaults() {
         unit_id: u.id,
         table_title: `Program dan Kegiatan Pelayanan ${u.name}`,
         columns_definition: [
-          { id: 'c1', label: 'No', type: 'number', width: 60, align: 'center' },
-          { id: 'c2', label: 'Program Kerja', type: 'text', width: 220, align: 'left' },
-          { id: 'c3', label: 'Kegiatan Operasional', type: 'text', width: 260, align: 'left' },
-          { id: 'c4', label: 'Target / Sasaran', type: 'text', width: 140, align: 'left' },
-          { id: 'c5', label: 'Realisasi Capaian', type: 'text', width: 140, align: 'left' },
-          { id: 'c6', label: 'Keterangan / Evaluasi', type: 'text', width: 180, align: 'left' }
+          { key: 'c1', label: 'No', type: 'number', width: 60, align: 'center' },
+          { key: 'c2', label: 'Program Kerja', type: 'text', width: 220, align: 'left' },
+          { key: 'c3', label: 'Kegiatan Operasional', type: 'text', width: 260, align: 'left' },
+          { key: 'c4', label: 'Target / Sasaran', type: 'text', width: 140, align: 'left' },
+          { key: 'c5', label: 'Realisasi Capaian', type: 'text', width: 140, align: 'left' },
+          { key: 'c6', label: 'Keterangan / Evaluasi', type: 'text', width: 180, align: 'left' }
         ],
         rows_data: [
           {
-            id: `row-${u.id}-1`,
-            col_values: {
-              c1: 1,
-              c2: `Pelayanan Rutin & Standar Prosedur ${u.name}`,
-              c3: `Pelaksanaan pelayanan harian teknis ${u.name} sesuai SOP akreditasi`,
-              c4: '100% tepat waktu',
-              c5: 'Tercapai 100%',
-              c6: 'Pelayanan berjalan tertib dan lancar'
-            }
+            c1: 1,
+            c2: `Pelayanan Rutin & Standar Prosedur ${u.name}`,
+            c3: `Pelaksanaan pelayanan harian teknis ${u.name} sesuai SOP akreditasi`,
+            c4: '100% tepat waktu',
+            c5: 'Tercapai 100%',
+            c6: 'Pelayanan berjalan tertib dan lancar'
           },
           {
-            id: `row-${u.id}-2`,
-            col_values: {
-              c1: 2,
-              c2: 'Peningkatan Kualitas & Mutu Layanan',
-              c3: 'Monitoring harian indikator mutu unit dan pencatatan di aplikasi SIPAKAR',
-              c4: 'Target 100%',
-              c5: 'Tercapai 100%',
-              c6: 'Data terekam secara berkala'
-            }
+            c1: 2,
+            c2: 'Peningkatan Kualitas & Mutu Layanan',
+            c3: 'Monitoring harian indikator mutu unit dan pencatatan di aplikasi SIPAKAR',
+            c4: 'Target 100%',
+            c5: 'Tercapai 100%',
+            c6: 'Data terekam secara berkala'
           },
           {
-            id: `row-${u.id}-3`,
-            col_values: {
-              c1: 3,
-              c2: 'Pemeliharaan Sarana, Prasarana & Alat Kerja',
-              c3: 'Pengecekan rutin dan inventarisasi sarana kerja unit',
-              c4: 'Setiap bulan',
-              c5: 'Terlaksana rutin',
-              c6: 'Semua alat dalam kondisi siap pakai'
-            }
+            c1: 3,
+            c2: 'Pemeliharaan Sarana, Prasarana & Alat Kerja',
+            c3: 'Pengecekan rutin dan inventarisasi sarana kerja unit',
+            c4: 'Setiap bulan',
+            c5: 'Terlaksana rutin',
+            c6: 'Semua alat dalam kondisi siap pakai'
           }
         ],
         sort_order: idx + 1
