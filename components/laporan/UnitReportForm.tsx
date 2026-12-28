@@ -1419,7 +1419,6 @@ export default function UnitReportForm({
                               {urgensiText}
                             </span>
                           </td>
-                          <td className="p-2.5 text-slate-700 border-r border-slate-200">{p.success_indicator || '-'}</td>
                           {!readOnly && (
                             <td className="p-2 text-center">
                               <div className="flex items-center justify-center gap-1">
