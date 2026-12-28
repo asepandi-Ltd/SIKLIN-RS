@@ -732,15 +732,14 @@ export async function generateUnitReportDocx(payload: UnitReportExportPayload) {
       new TableRow({
         children: [
           tableCell('No', true, 4, AlignmentType.CENTER, '96C141', '0F172A'),
-          tableCell('Nama Kegiatan/Barang', true, 18, AlignmentType.LEFT, '96C141', '0F172A'),
-          tableCell('Masalah/Latar Belakang', true, 18, AlignmentType.LEFT, '96C141', '0F172A'),
+          tableCell('Nama Kegiatan/Barang', true, 24, AlignmentType.LEFT, '96C141', '0F172A'),
+          tableCell('Masalah/Latar Belakang', true, 23, AlignmentType.LEFT, '96C141', '0F172A'),
           tableCell('Vol', true, 5, AlignmentType.CENTER, '96C141', '0F172A'),
           tableCell('Satuan', true, 7, AlignmentType.CENTER, '96C141', '0F172A'),
           tableCell('Harga (Rp)', true, 12, AlignmentType.RIGHT, '96C141', '0F172A'),
           tableCell('Jumlah (Rp)', true, 12, AlignmentType.RIGHT, '96C141', '0F172A'),
-          tableCell('Waktu', true, 8, AlignmentType.CENTER, '96C141', '0F172A'),
-          tableCell('Urgensi', true, 6, AlignmentType.CENTER, '96C141', '0F172A'),
-          tableCell('Indikator Sukses', true, 10, AlignmentType.LEFT, '96C141', '0F172A')
+          tableCell('Waktu', true, 6, AlignmentType.CENTER, '96C141', '0F172A'),
+          tableCell('Urgensi', true, 7, AlignmentType.CENTER, '96C141', '0F172A')
         ]
       })
     ];
@@ -763,9 +762,8 @@ export async function generateUnitReportDocx(payload: UnitReportExportPayload) {
             tableCell(plan.satuan || 'Paket', false, 7, AlignmentType.CENTER),
             tableCell(harga > 0 ? `Rp ${harga.toLocaleString('id-ID')}` : '-', false, 12, AlignmentType.RIGHT),
             tableCell(jumlah > 0 ? `Rp ${jumlah.toLocaleString('id-ID')}` : '-', false, 12, AlignmentType.RIGHT),
-            tableCell(plan.waktu || plan.target_completion || 'Januari', false, 8, AlignmentType.CENTER),
-            tableCell(plan.urgensi || plan.priority || 'Sedang', false, 6, AlignmentType.CENTER),
-            tableCell(plan.success_indicator || '-')
+            tableCell(plan.waktu || plan.target_completion || 'Januari', false, 6, AlignmentType.CENTER),
+            tableCell(plan.urgensi || plan.priority || 'Sedang', false, 7, AlignmentType.CENTER)
           ]
         })
       );
@@ -1231,22 +1229,22 @@ export function generateUnitReportPdf(payload: UnitReportExportPayload) {
         harga > 0 ? `Rp ${harga.toLocaleString('id-ID')}` : '-',
         jumlah > 0 ? `Rp ${jumlah.toLocaleString('id-ID')}` : '-',
         p.waktu || p.target_completion || 'Januari',
-        p.urgensi || p.priority || 'Sedang',
-        p.success_indicator || '-'
+        p.urgensi || p.priority || 'Sedang'
       ];
     });
 
     autoTable(doc, {
       startY: currentY,
-      head: [['No', 'Nama Kegiatan/Barang', 'Masalah/Latar Belakang', 'Vol', 'Satuan', 'Harga (Rp)', 'Jumlah (Rp)', 'Waktu', 'Urgensi', 'Indikator Sukses']],
+      head: [['No', 'Nama Kegiatan/Barang', 'Masalah/Latar Belakang', 'Vol', 'Satuan', 'Harga (Rp)', 'Jumlah (Rp)', 'Waktu', 'Urgensi']],
       body: planBody,
       foot: [[
         { content: 'Total Estimasi Anggaran:', colSpan: 6, styles: { halign: 'right', fontStyle: 'bold' } },
         { content: `Rp ${grandTotal.toLocaleString('id-ID')}`, styles: { halign: 'right', fontStyle: 'bold' } },
-        { content: '', colSpan: 3 }
+        { content: '', colSpan: 2 }
       ]],
       headStyles: { fillColor: [150, 193, 65], textColor: [20, 20, 20], fontSize: 7.5 },
       bodyStyles: { fontSize: 7 },
+      columnStyles: { 7: { cellWidth: 16, halign: 'center' } },
       footStyles: { fillColor: [248, 250, 252], textColor: [15, 23, 42], fontSize: 7.5 },
       margin: { left: 15, right: 15 },
       didDrawPage: () => addPageHeaderFooter()

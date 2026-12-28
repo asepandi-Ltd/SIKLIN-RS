@@ -1369,9 +1369,8 @@ export default function UnitReportForm({
                     <th rowSpan={2} className="border border-slate-500/50 p-2.5 min-w-[200px]">Nama Kegiatan/Barang</th>
                     <th rowSpan={2} className="border border-slate-500/50 p-2.5 min-w-[180px]">Masalah/Latar Belakang</th>
                     <th colSpan={4} className="border border-slate-500/50 p-2 text-center bg-[#8cb73b]">Rincian Perhitungan</th>
-                    <th rowSpan={2} className="border border-slate-500/50 p-2.5 text-center min-w-[110px]">Waktu</th>
+                    <th rowSpan={2} className="border border-slate-500/50 p-2 text-center w-20 max-w-[85px]">Waktu</th>
                     <th rowSpan={2} className="border border-slate-500/50 p-2.5 text-center min-w-[95px]">Urgensi</th>
-                    <th rowSpan={2} className="border border-slate-500/50 p-2.5 min-w-[180px]">Indikator Sukses</th>
                     {!readOnly && <th rowSpan={2} className="border border-slate-500/50 p-2 text-center w-20">Aksi</th>}
                   </tr>
                   <tr>
@@ -1405,9 +1404,9 @@ export default function UnitReportForm({
                           <td className="p-2 text-right font-bold text-emerald-800 border-r border-slate-200 whitespace-nowrap">
                             {jumlah > 0 ? `Rp ${jumlah.toLocaleString('id-ID')}` : '-'}
                           </td>
-                          <td className="p-2 text-center font-medium text-slate-800 border-r border-slate-200 whitespace-nowrap">
-                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200">
-                              <Calendar size={11} className="text-teal-600" />
+                          <td className="p-1.5 text-center font-medium text-slate-800 border-r border-slate-200 whitespace-nowrap w-20 max-w-[85px]">
+                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">
+                              <Calendar size={10} className="text-teal-600 shrink-0" />
                               {waktuText}
                             </span>
                           </td>
@@ -1449,7 +1448,7 @@ export default function UnitReportForm({
                     })
                   ) : (
                     <tr>
-                      <td colSpan={readOnly ? 10 : 11} className="p-6 text-center text-slate-400">
+                      <td colSpan={readOnly ? 9 : 10} className="p-6 text-center text-slate-400">
                         Belum ada rencana kerja yang ditambahkan.
                       </td>
                     </tr>
@@ -1471,7 +1470,7 @@ export default function UnitReportForm({
                           return acc + j;
                         }, 0).toLocaleString('id-ID')}
                       </td>
-                      <td colSpan={readOnly ? 3 : 4}></td>
+                      <td colSpan={readOnly ? 2 : 3}></td>
                     </tr>
                   </tfoot>
                 )}
@@ -2006,7 +2005,7 @@ export default function UnitReportForm({
                 </div>
               </div>
 
-              {/* Kolom Waktu & Urgensi sebelum Indikator Sukses */}
+              {/* Kolom Waktu & Urgensi */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">
@@ -2043,16 +2042,6 @@ export default function UnitReportForm({
                 </div>
               </div>
 
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">Indikator Sukses</label>
-                <textarea
-                  rows={2}
-                  value={editingPlan.success_indicator || ''}
-                  onChange={e => setEditingPlan({ ...editingPlan, success_indicator: e.target.value })}
-                  placeholder="Target ketercapaian, contoh: 100% alat laik pakai, efisiensi waktu 30%..."
-                  className="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 font-medium focus:bg-white outline-none focus:ring-1 focus:ring-teal-500"
-                />
-              </div>
             </div>
 
             <div className="flex items-center justify-end gap-2 pt-3 border-t">
@@ -2525,9 +2514,8 @@ function UnitPrintableDocument({
                   <th rowSpan={2} className="border border-slate-500/50 p-2">Nama Kegiatan/Barang</th>
                   <th rowSpan={2} className="border border-slate-500/50 p-2">Masalah/Latar Belakang</th>
                   <th colSpan={4} className="border border-slate-500/50 p-1.5 text-center bg-[#8cb73b]">Rincian Perhitungan</th>
-                  <th rowSpan={2} className="border border-slate-500/50 p-2 text-center w-20">Waktu</th>
+                  <th rowSpan={2} className="border border-slate-500/50 p-1.5 text-center w-14">Waktu</th>
                   <th rowSpan={2} className="border border-slate-500/50 p-2 text-center w-16">Urgensi</th>
-                  <th rowSpan={2} className="border border-slate-500/50 p-2">Indikator Sukses</th>
                 </tr>
                 <tr>
                   <th className="border border-slate-500/50 p-1.5 text-center w-14 bg-[#96c141]">Volume</th>
@@ -2560,15 +2548,14 @@ function UnitPrintableDocument({
                         <td className="p-2 text-right font-bold text-slate-900 border-r border-slate-200 whitespace-nowrap">
                           {jumlah > 0 ? `Rp ${jumlah.toLocaleString('id-ID')}` : '-'}
                         </td>
-                        <td className="p-2 text-center border-r border-slate-200 whitespace-nowrap">{waktuText}</td>
-                        <td className="p-2 text-center border-r border-slate-200 font-bold whitespace-nowrap">{urgensiText}</td>
-                        <td className="p-2">{p.success_indicator || '-'}</td>
+                        <td className="p-1.5 text-center border-r border-slate-200 whitespace-nowrap w-14">{waktuText}</td>
+                        <td className="p-2 text-center font-bold whitespace-nowrap">{urgensiText}</td>
                       </tr>
                     );
                   })
                 ) : (
                   <tr>
-                    <td colSpan={10} className="p-3 text-center text-slate-400">
+                    <td colSpan={9} className="p-3 text-center text-slate-400">
                       Rencana kerja tindak lanjut terintegrasi dengan RKA tahun {report.report_year + 1}.
                     </td>
                   </tr>
@@ -2590,7 +2577,7 @@ function UnitPrintableDocument({
                         return acc + j;
                       }, 0).toLocaleString('id-ID')}
                     </td>
-                    <td colSpan={3}></td>
+                    <td colSpan={2}></td>
                   </tr>
                 </tfoot>
               )}

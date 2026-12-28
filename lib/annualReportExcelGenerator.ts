@@ -83,7 +83,7 @@ export function generateAnnualReportExcel(data: AnnualReportFullData) {
     ['RENCANA KERJA DAN TINDAK LANJUT SEKSI PENUNJANG'],
     [`UOBK RSUD AL-MULK KOTA SUKABUMI - PERIODE PERENCANAAN ${year + 1}`],
     [],
-    ['No', 'Level / Unit', 'Nama Kegiatan / Barang', 'Masalah / Latar Belakang', 'Volume', 'Satuan', 'Harga Satuan (Rp)', 'Jumlah (Rp)', 'Waktu', 'Urgensi', 'Indikator Sukses']
+    ['No', 'Level / Unit', 'Nama Kegiatan / Barang', 'Masalah / Latar Belakang', 'Volume', 'Satuan', 'Harga Satuan (Rp)', 'Jumlah (Rp)', 'Waktu', 'Urgensi']
   ];
 
   let planIdx = 1;
@@ -104,8 +104,7 @@ export function generateAnnualReportExcel(data: AnnualReportFullData) {
       harga,
       jml,
       sp.waktu || sp.target_completion || 'Januari',
-      sp.urgensi || sp.priority || 'Sedang',
-      sp.success_indicator || '-'
+      sp.urgensi || sp.priority || 'Sedang'
     ]);
   });
 
@@ -126,8 +125,7 @@ export function generateAnnualReportExcel(data: AnnualReportFullData) {
         harga,
         jml,
         p.waktu || p.target_completion || 'Januari',
-        p.urgensi || p.priority || 'Sedang',
-        p.success_indicator || '-'
+        p.urgensi || p.priority || 'Sedang'
       ]);
     });
   });

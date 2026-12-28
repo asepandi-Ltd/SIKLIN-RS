@@ -204,7 +204,7 @@ export function generateAnnualReportPdf(data: AnnualReportFullData, pengaturan?:
   if (effectiveSectionPlans && effectiveSectionPlans.length > 0) {
     autoTable(doc, {
       startY: currentY,
-      head: [['No', 'Nama Kegiatan/Barang', 'Masalah/Latar Belakang', 'Vol', 'Satuan', 'Harga (Rp)', 'Jumlah (Rp)', 'Waktu', 'Urgensi', 'Indikator Sukses']],
+      head: [['No', 'Nama Kegiatan/Barang', 'Masalah/Latar Belakang', 'Vol', 'Satuan', 'Harga (Rp)', 'Jumlah (Rp)', 'Waktu', 'Urgensi']],
       body: effectiveSectionPlans.map((sp, idx) => {
         const vol = Number(sp.volume) > 0 ? Number(sp.volume) : 1;
         const harga = Number(sp.harga_satuan) || 0;
@@ -218,12 +218,12 @@ export function generateAnnualReportPdf(data: AnnualReportFullData, pengaturan?:
           harga > 0 ? harga.toLocaleString('id-ID') : '-',
           jml > 0 ? jml.toLocaleString('id-ID') : '-',
           sp.waktu || sp.target_completion || 'Januari',
-          sp.urgensi || sp.priority || 'Sedang',
-          sp.success_indicator || '-'
+          sp.urgensi || sp.priority || 'Sedang'
         ];
       }),
       headStyles: { fillColor: [150, 193, 65], textColor: [20, 20, 20], fontSize: 8 },
       bodyStyles: { fontSize: 7.5 },
+      columnStyles: { 7: { cellWidth: 16, halign: 'center' } },
       margin: { left: 15, right: 15 },
       didDrawPage: () => addPageHeaderFooter()
     });
@@ -440,7 +440,7 @@ export function generateAnnualReportPdf(data: AnnualReportFullData, pengaturan?:
     if (plans.length > 0) {
       autoTable(doc, {
         startY: currentY,
-        head: [['No', 'Nama Kegiatan/Barang', 'Masalah/Latar Belakang', 'Vol', 'Satuan', 'Harga (Rp)', 'Jumlah (Rp)', 'Waktu', 'Urgensi', 'Indikator Sukses']],
+        head: [['No', 'Nama Kegiatan/Barang', 'Masalah/Latar Belakang', 'Vol', 'Satuan', 'Harga (Rp)', 'Jumlah (Rp)', 'Waktu', 'Urgensi']],
         body: plans.map((p, pIdx) => {
           const vol = Number(p.volume) > 0 ? Number(p.volume) : 1;
           const harga = Number(p.harga_satuan) || 0;
@@ -454,12 +454,12 @@ export function generateAnnualReportPdf(data: AnnualReportFullData, pengaturan?:
             harga > 0 ? harga.toLocaleString('id-ID') : '-',
             jml > 0 ? jml.toLocaleString('id-ID') : '-',
             p.waktu || p.target_completion || 'Januari',
-            p.urgensi || p.priority || 'Sedang',
-            p.success_indicator || '-'
+            p.urgensi || p.priority || 'Sedang'
           ];
         }),
         headStyles: { fillColor: [150, 193, 65], textColor: [20, 20, 20], fontSize: 8 },
         bodyStyles: { fontSize: 7.5 },
+        columnStyles: { 7: { cellWidth: 16, halign: 'center' } },
         margin: { left: 15, right: 15 },
         didDrawPage: () => addPageHeaderFooter()
       });

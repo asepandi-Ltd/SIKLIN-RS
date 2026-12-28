@@ -236,15 +236,14 @@ export async function generateAnnualReportDocx(data: AnnualReportFullData, penga
       new TableRow({
         children: [
           tableCell('No', true, 4, AlignmentType.CENTER),
-          tableCell('Nama Kegiatan / Barang', true, 20),
-          tableCell('Masalah / Latar Belakang', true, 18),
+          tableCell('Nama Kegiatan / Barang', true, 24),
+          tableCell('Masalah / Latar Belakang', true, 22),
           tableCell('Vol', true, 5, AlignmentType.CENTER),
           tableCell('Satuan', true, 8, AlignmentType.CENTER),
           tableCell('Harga Satuan (Rp)', true, 12, AlignmentType.RIGHT),
           tableCell('Jumlah (Rp)', true, 13, AlignmentType.RIGHT),
-          tableCell('Waktu', true, 8, AlignmentType.CENTER),
-          tableCell('Urgensi', true, 6, AlignmentType.CENTER),
-          tableCell('Indikator Sukses', true, 12)
+          tableCell('Waktu', true, 6, AlignmentType.CENTER),
+          tableCell('Urgensi', true, 6, AlignmentType.CENTER)
         ]
       })
     ];
@@ -258,15 +257,14 @@ export async function generateAnnualReportDocx(data: AnnualReportFullData, penga
         new TableRow({
           children: [
             tableCell(String(idx + 1), false, 4, AlignmentType.CENTER),
-            tableCell(plan.strategic_action || plan.section_plan_title, false, 20),
-            tableCell(plan.problem || '-', false, 18),
+            tableCell(plan.strategic_action || plan.section_plan_title, false, 24),
+            tableCell(plan.problem || '-', false, 22),
             tableCell(String(vol), false, 5, AlignmentType.CENTER),
             tableCell(plan.satuan || 'Paket', false, 8, AlignmentType.CENTER),
             tableCell(harga > 0 ? `Rp ${harga.toLocaleString('id-ID')}` : '-', false, 12, AlignmentType.RIGHT),
             tableCell(jml > 0 ? `Rp ${jml.toLocaleString('id-ID')}` : '-', false, 13, AlignmentType.RIGHT),
-            tableCell(plan.waktu || plan.target_completion || 'Januari', false, 8, AlignmentType.CENTER),
-            tableCell(plan.urgensi || plan.priority || 'Sedang', false, 6, AlignmentType.CENTER),
-            tableCell(plan.success_indicator || '-', false, 12)
+            tableCell(plan.waktu || plan.target_completion || 'Januari', false, 6, AlignmentType.CENTER),
+            tableCell(plan.urgensi || plan.priority || 'Sedang', false, 6, AlignmentType.CENTER)
           ]
         })
       );
@@ -488,15 +486,14 @@ export async function generateAnnualReportDocx(data: AnnualReportFullData, penga
         new TableRow({
           children: [
             tableCell('No', true, 4, AlignmentType.CENTER),
-            tableCell('Nama Kegiatan / Barang', true, 20),
-            tableCell('Masalah / Latar Belakang', true, 18),
+            tableCell('Nama Kegiatan / Barang', true, 24),
+            tableCell('Masalah / Latar Belakang', true, 22),
             tableCell('Vol', true, 5, AlignmentType.CENTER),
             tableCell('Satuan', true, 8, AlignmentType.CENTER),
             tableCell('Harga Satuan (Rp)', true, 12, AlignmentType.RIGHT),
             tableCell('Jumlah (Rp)', true, 13, AlignmentType.RIGHT),
-            tableCell('Waktu', true, 8, AlignmentType.CENTER),
-            tableCell('Urgensi', true, 6, AlignmentType.CENTER),
-            tableCell('Indikator Sukses', true, 12)
+            tableCell('Waktu', true, 6, AlignmentType.CENTER),
+            tableCell('Urgensi', true, 6, AlignmentType.CENTER)
           ]
         })
       ];
@@ -509,15 +506,14 @@ export async function generateAnnualReportDocx(data: AnnualReportFullData, penga
           new TableRow({
             children: [
               tableCell(String(plIdx + 1), false, 4, AlignmentType.CENTER),
-              tableCell(pl.action_plan, false, 20),
-              tableCell(pl.problem || '-', false, 18),
+              tableCell(pl.action_plan, false, 24),
+              tableCell(pl.problem || '-', false, 22),
               tableCell(String(vol), false, 5, AlignmentType.CENTER),
               tableCell(pl.satuan || 'Paket', false, 8, AlignmentType.CENTER),
               tableCell(harga > 0 ? `Rp ${harga.toLocaleString('id-ID')}` : '-', false, 12, AlignmentType.RIGHT),
               tableCell(jml > 0 ? `Rp ${jml.toLocaleString('id-ID')}` : '-', false, 13, AlignmentType.RIGHT),
-              tableCell(pl.waktu || pl.target_completion || 'Januari', false, 8, AlignmentType.CENTER),
-              tableCell(pl.urgensi || pl.priority || 'Sedang', false, 6, AlignmentType.CENTER),
-              tableCell(pl.success_indicator || '-', false, 12)
+              tableCell(pl.waktu || pl.target_completion || 'Januari', false, 6, AlignmentType.CENTER),
+              tableCell(pl.urgensi || pl.priority || 'Sedang', false, 6, AlignmentType.CENTER)
             ]
           })
         );

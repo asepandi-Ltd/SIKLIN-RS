@@ -300,7 +300,7 @@ export default function SectionReportDashboard({
       Swal.fire('Perhatian', 'Tidak ada data rencana kerja untuk diekspor.', 'warning');
       return;
     }
-    const headers = ['No', 'Unit Pengusul', 'Nama Kegiatan / Barang', 'Masalah / Latar Belakang', 'Volume', 'Satuan', 'Harga Satuan (Rp)', 'Jumlah (Rp)', 'Waktu', 'Urgensi', 'Indikator Sukses'];
+    const headers = ['No', 'Unit Pengusul', 'Nama Kegiatan / Barang', 'Masalah / Latar Belakang', 'Volume', 'Satuan', 'Harga Satuan (Rp)', 'Jumlah (Rp)', 'Waktu', 'Urgensi'];
     const rows = filteredConsolidatedPlans.map((item, idx) => {
       const vol = Number(item.volume) > 0 ? Number(item.volume) : 1;
       const harga = Number(item.harga_satuan) || 0;
@@ -315,8 +315,7 @@ export default function SectionReportDashboard({
         harga,
         jml,
         `"${(item.waktu || 'Januari').replace(/"/g, '""')}"`,
-        `"${(item.urgensi || 'Sedang').replace(/"/g, '""')}"`,
-        `"${(item.success_indicator || '').replace(/"/g, '""')}"`
+        `"${(item.urgensi || 'Sedang').replace(/"/g, '""')}"`
       ];
     });
     const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\r\n');
@@ -1569,9 +1568,8 @@ export default function SectionReportDashboard({
                   <th rowSpan={2} className="border border-slate-500/50 p-2.5 min-w-[200px]">Nama Kegiatan/Barang</th>
                   <th rowSpan={2} className="border border-slate-500/50 p-2.5 min-w-[170px]">Masalah/Latar Belakang</th>
                   <th colSpan={4} className="border border-slate-500/50 p-2 text-center bg-[#8cb73b]">Rincian Perhitungan</th>
-                  <th rowSpan={2} className="border border-slate-500/50 p-2.5 text-center min-w-[105px]">Waktu</th>
+                  <th rowSpan={2} className="border border-slate-500/50 p-2 text-center w-20 max-w-[85px]">Waktu</th>
                   <th rowSpan={2} className="border border-slate-500/50 p-2.5 text-center min-w-[90px]">Urgensi</th>
-                  <th rowSpan={2} className="border border-slate-500/50 p-2.5 min-w-[170px]">Indikator Sukses</th>
                   <th rowSpan={2} className="border border-slate-500/50 p-2 text-center w-20">Aksi</th>
                 </tr>
                 <tr>
@@ -1608,9 +1606,9 @@ export default function SectionReportDashboard({
                         <td className="p-2 text-right font-bold text-emerald-800 border-r border-slate-200 whitespace-nowrap">
                           {jumlah > 0 ? `Rp ${jumlah.toLocaleString('id-ID')}` : '-'}
                         </td>
-                        <td className="p-2 text-center font-medium text-slate-800 border-r border-slate-200 whitespace-nowrap">
-                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200">
-                            <Calendar size={11} className="text-teal-600" />
+                        <td className="p-1.5 text-center font-medium text-slate-800 border-r border-slate-200 whitespace-nowrap w-20 max-w-[85px]">
+                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">
+                            <Calendar size={10} className="text-teal-600 shrink-0" />
                             {waktuText}
                           </span>
                         </td>
@@ -1623,7 +1621,6 @@ export default function SectionReportDashboard({
                             {urgensiText}
                           </span>
                         </td>
-                        <td className="p-2.5 text-slate-700 border-r border-slate-200">{item.success_indicator || '-'}</td>
                         <td className="p-2 text-center">
                           <div className="flex items-center justify-center gap-1">
                             <button
@@ -1666,7 +1663,7 @@ export default function SectionReportDashboard({
                   })
                 ) : (
                   <tr>
-                    <td colSpan={12} className="p-8 text-center text-slate-400">
+                    <td colSpan={11} className="p-8 text-center text-slate-400">
                       Tidak ditemukan data rencana kerja yang sesuai dengan filter atau kata kunci pencarian.
                     </td>
                   </tr>
@@ -1681,7 +1678,7 @@ export default function SectionReportDashboard({
                     <td className="p-2.5 text-right font-black text-emerald-900 whitespace-nowrap text-xs">
                       Rp {totalConsolidatedBudget.toLocaleString('id-ID')}
                     </td>
-                    <td colSpan={4}></td>
+                    <td colSpan={3}></td>
                   </tr>
                 </tfoot>
               )}
@@ -1972,9 +1969,8 @@ export default function SectionReportDashboard({
                           <th rowSpan={2} className="border border-slate-500/50 p-2">Nama Kegiatan/Barang</th>
                           <th rowSpan={2} className="border border-slate-500/50 p-2">Masalah/Latar Belakang</th>
                           <th colSpan={4} className="border border-slate-500/50 p-1.5 text-center bg-[#8cb73b]">Rincian Perhitungan</th>
-                          <th rowSpan={2} className="border border-slate-500/50 p-2 text-center w-20">Waktu</th>
+                          <th rowSpan={2} className="border border-slate-500/50 p-1.5 text-center w-14">Waktu</th>
                           <th rowSpan={2} className="border border-slate-500/50 p-2 text-center w-16">Urgensi</th>
-                          <th rowSpan={2} className="border border-slate-500/50 p-2">Indikator Sukses</th>
                         </tr>
                         <tr>
                           <th className="border border-slate-500/50 p-1.5 text-center w-14 bg-[#96c141]">Volume</th>
@@ -2007,15 +2003,14 @@ export default function SectionReportDashboard({
                                 <td className="p-2 text-right font-bold text-slate-900 border-r border-slate-200 whitespace-nowrap">
                                   {jumlah > 0 ? `Rp ${jumlah.toLocaleString('id-ID')}` : '-'}
                                 </td>
-                                <td className="p-2 text-center border-r border-slate-200 whitespace-nowrap">{waktuText}</td>
-                                <td className="p-2 text-center border-r border-slate-200 font-bold whitespace-nowrap">{urgensiText}</td>
-                                <td className="p-2">{sp.success_indicator || '-'}</td>
+                                <td className="p-1.5 text-center border-r border-slate-200 whitespace-nowrap w-14">{waktuText}</td>
+                                <td className="p-2 text-center font-bold whitespace-nowrap">{urgensiText}</td>
                               </tr>
                             );
                           })
                         ) : (
                           <tr>
-                            <td colSpan={10} className="p-3 text-center text-slate-400">
+                            <td colSpan={9} className="p-3 text-center text-slate-400">
                               Rencana strategis seksi terintegrasi dengan RKA tahun {activeReportData.report.report_year + 1}.
                             </td>
                           </tr>
@@ -2037,7 +2032,7 @@ export default function SectionReportDashboard({
                                 return acc + j;
                               }, 0).toLocaleString('id-ID')}
                             </td>
-                            <td colSpan={3}></td>
+                            <td colSpan={2}></td>
                           </tr>
                         </tfoot>
                       )}
@@ -2283,16 +2278,6 @@ export default function SectionReportDashboard({
                 </div>
               </div>
 
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">Indikator Sukses</label>
-                <textarea
-                  rows={2}
-                  value={editingPlan.success_indicator || ''}
-                  onChange={e => setEditingPlan({ ...editingPlan, success_indicator: e.target.value })}
-                  placeholder="Target ketercapaian kegiatan / program..."
-                  className="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 font-medium focus:bg-white outline-none focus:ring-1 focus:ring-teal-500"
-                />
-              </div>
             </div>
 
             <div className="flex items-center justify-end gap-2 pt-3 border-t">
