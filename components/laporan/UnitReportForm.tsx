@@ -2338,10 +2338,19 @@ function UnitPrintableDocument({
                   </table>
                 </div>
 
-                {tbl.analisa && (
-                  <p className="text-[11px] text-slate-600 print:text-black italic">
-                    <b>Analisis Kegiatan:</b> {tbl.analisa}
-                  </p>
+                {(tbl.analisa || tbl.rekomendasi) && (
+                  <div className="space-y-1.5 text-[11px] text-slate-600 print:text-black bg-slate-50/70 print:bg-transparent border border-slate-200 print:border-slate-300 rounded-lg p-2.5">
+                    {tbl.analisa && (
+                      <p className="leading-relaxed">
+                        <b className="text-slate-800 print:text-black">Analisa Capaian Program &amp; Kegiatan:</b> {tbl.analisa}
+                      </p>
+                    )}
+                    {tbl.rekomendasi && (
+                      <p className="leading-relaxed">
+                        <b className="text-slate-800 print:text-black">Rekomendasi &amp; Tindak Lanjut:</b> {tbl.rekomendasi}
+                      </p>
+                    )}
+                  </div>
                 )}
               </div>
             ))

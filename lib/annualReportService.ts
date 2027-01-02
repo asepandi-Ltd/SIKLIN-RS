@@ -557,8 +557,22 @@ export async function getUnitProgramTables(reportId: string, unitId?: string): P
       if (unitId) query = query.eq('unit_id', unitId);
       const { data, error } = await query.order('sort_order', { ascending: true });
       if (!error && data && data.length > 0) {
-        list = (data as AnnualUnitProgramTable[]).map(normalizeProgramTable);
         const stored = getStored<AnnualUnitProgramTable[]>(`sipakar_progtables_${reportId}`, []);
+        const localById = new Map(stored.map(t => [t.id, t]));
+        list = (data as any[]).map(raw => {
+          const local = localById.get(raw.id);
+          const merged: AnnualUnitProgramTable = {
+            ...raw,
+            // Jika kolom analisa/rekomendasi belum ada di schema Supabase, pertahankan nilai lokal
+            analisa: Object.prototype.hasOwnProperty.call(raw, 'analisa')
+              ? (raw.analisa ?? local?.analisa ?? '')
+              : (local?.analisa ?? ''),
+            rekomendasi: Object.prototype.hasOwnProperty.call(raw, 'rekomendasi')
+              ? (raw.rekomendasi ?? local?.rekomendasi ?? '')
+              : (local?.rekomendasi ?? '')
+          };
+          return normalizeProgramTable(merged);
+        });
         const otherUnits = unitId ? stored.filter(t => t.unit_id !== unitId) : [];
         setStored(`sipakar_progtables_${reportId}`, [...otherUnits, ...list]);
         return list;
@@ -596,7 +610,27 @@ export async function upsertUnitProgramTable(table: AnnualUnitProgramTable): Pro
 
   if (await checkAnnualTablesExist()) {
     try {
-      await supabase.from('annual_unit_program_tables').upsert(cleanTable);
+      const { error } = await supabase.from('annual_unit_program_tables').upsert(cleanTable);
+      if (error) {
+        const msg = String(error.message || '').toLowerCase();
+        const isMissingCol =
+          error.code === 'PGRST204' ||
+          error.code === '42703' ||
+          msg.includes('analisa') ||
+          msg.includes('rekomendasi');
+        if (isMissingCol) {
+          // Fallback: simpan tanpa kolom analisa/rekomendasi jika schema Supabase belum di-ALTER
+          const { analisa: _a, rekomendasi: _r, ...fallbackTable } = cleanTable;
+          const { error: retryErr } = await supabase
+            .from('annual_unit_program_tables')
+            .upsert(fallbackTable);
+          if (retryErr) {
+            logDbError('upsertUnitProgramTable retry error', retryErr);
+          }
+        } else {
+          logDbError('upsertUnitProgramTable error', error);
+        }
+      }
     } catch (err) {
       logDbError('upsertUnitProgramTable catch', err);
     }

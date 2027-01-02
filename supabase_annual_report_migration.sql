@@ -114,12 +114,18 @@ CREATE TABLE IF NOT EXISTS public.annual_unit_program_tables (
   table_title VARCHAR(255) NOT NULL,
   columns_definition JSONB NOT NULL DEFAULT '[]'::jsonb,
   rows_data JSONB NOT NULL DEFAULT '[]'::jsonb,
+  analisa TEXT,
+  rekomendasi TEXT,
   sort_order INTEGER DEFAULT 0,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE INDEX IF NOT EXISTS idx_unit_prog_tables_report_unit ON public.annual_unit_program_tables(report_id, unit_id);
+
+-- Pastikan kolom analisa & rekomendasi tersedia untuk instalasi lama
+ALTER TABLE public.annual_unit_program_tables ADD COLUMN IF NOT EXISTS analisa TEXT;
+ALTER TABLE public.annual_unit_program_tables ADD COLUMN IF NOT EXISTS rekomendasi TEXT;
 
 -- 7. Tabel Hambatan dan Permasalahan Unit (BAB III E)
 CREATE TABLE IF NOT EXISTS public.annual_unit_obstacles (

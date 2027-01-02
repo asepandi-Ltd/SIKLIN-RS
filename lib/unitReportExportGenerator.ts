@@ -605,7 +605,10 @@ export async function generateUnitReportDocx(payload: UnitReportExportPayload) {
         children.push(new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows: tRows }));
       }
       if (tbl.analisa) {
-        children.push(p(`Analisis Kegiatan: ${tbl.analisa}`, false, 19));
+        children.push(p(`Analisa Capaian Program & Kegiatan: ${tbl.analisa}`, false, 19));
+      }
+      if (tbl.rekomendasi) {
+        children.push(p(`Rekomendasi & Tindak Lanjut: ${tbl.rekomendasi}`, false, 19));
       }
     });
   } else {
@@ -1120,7 +1123,10 @@ export function generateUnitReportPdf(payload: UnitReportExportPayload) {
         currentY = (doc as any).lastAutoTable.finalY + 4;
       }
       if (tbl.analisa) {
-        renderSubSection('Analisis Kegiatan', tbl.analisa);
+        renderSubSection('Analisa Capaian Program & Kegiatan', tbl.analisa);
+      }
+      if (tbl.rekomendasi) {
+        renderSubSection('Rekomendasi & Tindak Lanjut', tbl.rekomendasi);
       }
     });
   } else {
