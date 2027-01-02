@@ -3,8 +3,9 @@ import autoTable from 'jspdf-autotable';
 import { AnnualReportFullData, AnnualSectionPlan } from './annualReportTypes';
 import { ACTIVE_MASTER_UNITS } from './units';
 import { Pengaturan } from './store';
+import { renderCoverImageWithText } from './coverPageHelper';
 
-export function generateAnnualReportPdf(data: AnnualReportFullData, pengaturan?: Pengaturan) {
+export async function generateAnnualReportPdf(data: AnnualReportFullData, pengaturan?: Pengaturan) {
   const doc = new jsPDF({
     orientation: 'portrait',
     unit: 'mm',
@@ -54,36 +55,41 @@ export function generateAnnualReportPdf(data: AnnualReportFullData, pengaturan?:
   // ==========================================
   // 1. COVER PAGE
   // ==========================================
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(14);
-  doc.setTextColor(13, 92, 117); // Teal dark
-  doc.text('PEMERINTAH KOTA SUKABUMI', pageWidth / 2, 45, { align: 'center' });
-  
-  doc.setFontSize(16);
-  doc.text(hospitalName, pageWidth / 2, 53, { align: 'center' });
+  const coverRendered = await renderCoverImageWithText({ isSection: true, year });
+  if (coverRendered) {
+    doc.addImage(coverRendered.dataUrl, 'PNG', 0, 0, pageWidth, pageHeight);
+  } else {
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(14);
+    doc.setTextColor(13, 92, 117); // Teal dark
+    doc.text('PEMERINTAH KOTA SUKABUMI', pageWidth / 2, 45, { align: 'center' });
+    
+    doc.setFontSize(16);
+    doc.text(hospitalName, pageWidth / 2, 53, { align: 'center' });
 
-  doc.setDrawColor(13, 92, 117);
-  doc.setLineWidth(0.8);
-  doc.line(30, 58, pageWidth - 30, 58);
+    doc.setDrawColor(13, 92, 117);
+    doc.setLineWidth(0.8);
+    doc.line(30, 58, pageWidth - 30, 58);
 
-  doc.setFontSize(22);
-  doc.setTextColor(30, 41, 59);
-  doc.text('LAPORAN TAHUNAN', pageWidth / 2, 100, { align: 'center' });
+    doc.setFontSize(22);
+    doc.setTextColor(30, 41, 59);
+    doc.text('LAPORAN TAHUNAN', pageWidth / 2, 100, { align: 'center' });
 
-  doc.setFontSize(14);
-  doc.setTextColor(4, 120, 87); // Emerald dark
-  doc.text('SEKSI PENUNJANG, MUTU, HUMAS DAN PEMASARAN', pageWidth / 2, 110, { align: 'center' });
+    doc.setFontSize(14);
+    doc.setTextColor(4, 120, 87); // Emerald dark
+    doc.text('SEKSI PENUNJANG, MUTU, HUMAS DAN PEMASARAN', pageWidth / 2, 110, { align: 'center' });
 
-  doc.setFontSize(16);
-  doc.setTextColor(30, 41, 59);
-  doc.text(`TAHUN ANGGARAN ${year}`, pageWidth / 2, 120, { align: 'center' });
+    doc.setFontSize(16);
+    doc.setTextColor(30, 41, 59);
+    doc.text(`TAHUN ANGGARAN ${year}`, pageWidth / 2, 120, { align: 'center' });
 
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(10);
-  doc.setTextColor(100, 116, 139);
-  doc.text(`Alamat: ${hospitalAddress}`, pageWidth / 2, 235, { align: 'center' });
-  doc.text('Kota Sukabumi, Jawa Barat', pageWidth / 2, 241, { align: 'center' });
-  doc.text('Dokumen Resmi Akuntabilitas Kinerja Pelayanan', pageWidth / 2, 247, { align: 'center' });
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(10);
+    doc.setTextColor(100, 116, 139);
+    doc.text(`Alamat: ${hospitalAddress}`, pageWidth / 2, 235, { align: 'center' });
+    doc.text('Kota Sukabumi, Jawa Barat', pageWidth / 2, 241, { align: 'center' });
+    doc.text('Dokumen Resmi Akuntabilitas Kinerja Pelayanan', pageWidth / 2, 247, { align: 'center' });
+  }
 
   // ==========================================
   // 2. BAB I: PENDAHULUAN

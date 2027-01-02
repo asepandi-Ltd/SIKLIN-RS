@@ -30,6 +30,7 @@ import { generateAnnualReportDocx } from '@/lib/annualReportDocxGenerator';
 import { generateAnnualReportPdf } from '@/lib/annualReportPdfGenerator';
 import { generateAnnualReportExcel } from '@/lib/annualReportExcelGenerator';
 import UnitReportForm from './UnitReportForm';
+import ReportCoverPage from './ReportCoverPage';
 import {
   LayoutDashboard,
   FileText,
@@ -556,11 +557,11 @@ export default function SectionReportDashboard({
     }
   };
 
-  const handleDownloadPdf = () => {
+  const handleDownloadPdf = async () => {
     const dataToUse = snapshot?.snapshot_json || consolidatedData;
     if (!dataToUse) return;
     try {
-      generateAnnualReportPdf(dataToUse, pengaturan);
+      await generateAnnualReportPdf(dataToUse, pengaturan);
     } catch (e) {
       console.error(e);
       Swal.fire('Gagal', 'Terjadi kesalahan saat menghasilkan dokumen PDF.', 'error');
@@ -1862,30 +1863,7 @@ export default function SectionReportDashboard({
           {/* Interactive Document Preview Container */}
           <div className="bg-white rounded-2xl p-8 border border-slate-200/90 shadow-md max-w-4xl mx-auto space-y-8 font-sans text-slate-800 print:border-none print:shadow-none print:p-0">
             {/* Cover */}
-            <div className="text-center py-12 border-b border-slate-200 space-y-4">
-              <div className="space-y-1">
-                <h3 className="text-lg font-bold text-slate-700 tracking-wider">PEMERINTAH KOTA SUKABUMI</h3>
-                <h2 className="text-2xl font-black text-teal-800 tracking-tight">
-                  {pengaturan?.nama_rs || 'UOBK RSUD AL-MULK'}
-                </h2>
-                <div className="w-32 h-1 bg-teal-600 mx-auto rounded-full my-2" />
-              </div>
-
-              <div className="py-8 space-y-2">
-                <h1 className="text-3xl font-black text-slate-900">LAPORAN TAHUNAN</h1>
-                <h3 className="text-lg font-bold text-emerald-700">
-                  SEKSI PENUNJANG, MUTU, HUMAS DAN PEMASARAN
-                </h3>
-                <h4 className="text-xl font-extrabold text-slate-800">
-                  TAHUN ANGGARAN {activeReportData.report.report_year}
-                </h4>
-              </div>
-
-              <div className="text-xs text-slate-500 pt-8 space-y-1">
-                <p>{pengaturan?.alamat || 'Jl. Pelabuhan II No. Km. 6, Lembursitu, Kota Sukabumi, Jawa Barat'}</p>
-                <p>Dokumen Resmi Akuntabilitas Kinerja Pelayanan</p>
-              </div>
-            </div>
+            <ReportCoverPage isSection={true} year={activeReportData.report.report_year} />
 
             {/* BAB I */}
             <div className="space-y-3">

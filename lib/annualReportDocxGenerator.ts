@@ -21,6 +21,7 @@ import { saveAs } from 'file-saver';
 import { AnnualReportFullData, AnnualSectionPlan } from './annualReportTypes';
 import { ACTIVE_MASTER_UNITS } from './units';
 import { Pengaturan } from './store';
+import { buildDocxCoverSection, renderCoverImageWithText } from './coverPageHelper';
 
 export async function generateAnnualReportDocx(data: AnnualReportFullData, pengaturan?: Pengaturan) {
   const year = data.report.report_year;
@@ -120,25 +121,28 @@ export async function generateAnnualReportDocx(data: AnnualReportFullData, penga
   };
 
   const sectionsChildren: any[] = [];
+  const coverRendered = await renderCoverImageWithText({ isSection: true, year });
 
   // ==========================================
-  // COVER PAGE
+  // COVER PAGE (fallback teks jika gambar gagal dimuat)
   // ==========================================
-  sectionsChildren.push(
-    new Paragraph({ spacing: { before: 1200 } }),
-    p(hospitalName.toUpperCase(), true, 36, AlignmentType.CENTER, 80),
-    p('PEMERINTAH KOTA SUKABUMI', true, 26, AlignmentType.CENTER, 200),
-    p('------------------------------------------------------------------------', false, 20, AlignmentType.CENTER, 400),
-    new Paragraph({ spacing: { before: 800 } }),
-    p('LAPORAN TAHUNAN', true, 44, AlignmentType.CENTER, 140),
-    p('SEKSI PENUNJANG, MUTU, HUMAS DAN PEMASARAN', true, 30, AlignmentType.CENTER, 120),
-    p(`TAHUN ANGGARAN ${year}`, true, 32, AlignmentType.CENTER, 400),
-    new Paragraph({ spacing: { before: 1800 } }),
-    p(`Alamat: ${hospitalAddress}`, false, 20, AlignmentType.CENTER, 60),
-    p(`KOTA SUKABUMI - JAWA BARAT`, true, 20, AlignmentType.CENTER, 60),
-    p(`Dokumen Resmi Akuntabilitas Kinerja Pelayanan`, false, 18, AlignmentType.CENTER, 0),
-    new Paragraph({ children: [new PageBreak()] })
-  );
+  if (!coverRendered) {
+    sectionsChildren.push(
+      new Paragraph({ spacing: { before: 1200 } }),
+      p(hospitalName.toUpperCase(), true, 36, AlignmentType.CENTER, 80),
+      p('PEMERINTAH KOTA SUKABUMI', true, 26, AlignmentType.CENTER, 200),
+      p('------------------------------------------------------------------------', false, 20, AlignmentType.CENTER, 400),
+      new Paragraph({ spacing: { before: 800 } }),
+      p('LAPORAN TAHUNAN', true, 44, AlignmentType.CENTER, 140),
+      p('SEKSI PENUNJANG, MUTU, HUMAS DAN PEMASARAN', true, 30, AlignmentType.CENTER, 120),
+      p(`TAHUN ANGGARAN ${year}`, true, 32, AlignmentType.CENTER, 400),
+      new Paragraph({ spacing: { before: 1800 } }),
+      p(`Alamat: ${hospitalAddress}`, false, 20, AlignmentType.CENTER, 60),
+      p(`KOTA SUKABUMI - JAWA BARAT`, true, 20, AlignmentType.CENTER, 60),
+      p(`Dokumen Resmi Akuntabilitas Kinerja Pelayanan`, false, 18, AlignmentType.CENTER, 0),
+      new Paragraph({ children: [new PageBreak()] })
+    );
+  }
 
   // ==========================================
   // BAB I: PENDAHULUAN
@@ -622,54 +626,56 @@ export async function generateAnnualReportDocx(data: AnnualReportFullData, penga
     })
   );
 
-  const doc = new Document({
-    sections: [
-      {
-        properties: {
-          page: {
-            margin: {
-              top: convertInchesToTwip(1),
-              bottom: convertInchesToTwip(1),
-              left: convertInchesToTwip(1.2),
-              right: convertInchesToTwip(1)
-            }
-          }
-        },
-        headers: {
-          default: new Header({
-            children: [
-              new Paragraph({
-                alignment: AlignmentType.RIGHT,
-                children: [
-                  new TextRun({
-                    text: `Laporan Tahunan Seksi Penunjang RSUD Al-Mulk - Tahun ${year}`,
-                    size: 16,
-                    color: '94A3B8',
-                    font: bodyFont
-                  })
-                ]
-              })
-            ]
-          })
-        },
-        footers: {
-          default: new Footer({
-            children: [
-              new Paragraph({
-                alignment: AlignmentType.RIGHT,
-                children: [
-                  new TextRun({ text: 'Halaman ', size: 16, color: '94A3B8' }),
-                  new TextRun({ children: [PageNumber.CURRENT], size: 16, color: '94A3B8' }),
-                  new TextRun({ text: ' dari ', size: 16, color: '94A3B8' }),
-                  new TextRun({ children: [PageNumber.TOTAL_PAGES], size: 16, color: '94A3B8' })
-                ]
-              })
-            ]
-          })
-        },
-        children: sectionsChildren
+  const mainSection = {
+    properties: {
+      page: {
+        margin: {
+          top: convertInchesToTwip(1),
+          bottom: convertInchesToTwip(1),
+          left: convertInchesToTwip(1.2),
+          right: convertInchesToTwip(1)
+        }
       }
-    ]
+    },
+    headers: {
+      default: new Header({
+        children: [
+          new Paragraph({
+            alignment: AlignmentType.RIGHT,
+            children: [
+              new TextRun({
+                text: `Laporan Tahunan Seksi Penunjang RSUD Al-Mulk - Tahun ${year}`,
+                size: 16,
+                color: '94A3B8',
+                font: bodyFont
+              })
+            ]
+          })
+        ]
+      })
+    },
+    footers: {
+      default: new Footer({
+        children: [
+          new Paragraph({
+            alignment: AlignmentType.RIGHT,
+            children: [
+              new TextRun({ text: 'Halaman ', size: 16, color: '94A3B8' }),
+              new TextRun({ children: [PageNumber.CURRENT], size: 16, color: '94A3B8' }),
+              new TextRun({ text: ' dari ', size: 16, color: '94A3B8' }),
+              new TextRun({ children: [PageNumber.TOTAL_PAGES], size: 16, color: '94A3B8' })
+            ]
+          })
+        ]
+      })
+    },
+    children: sectionsChildren
+  };
+
+  const doc = new Document({
+    sections: coverRendered
+      ? [buildDocxCoverSection(coverRendered.arrayBuffer), mainSection]
+      : [mainSection]
   });
 
   const blob = await Packer.toBlob(doc);

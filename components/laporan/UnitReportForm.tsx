@@ -16,6 +16,7 @@ import { MasterUnit, normalizeUnit } from '@/lib/units';
 import { useAppStore, Indikator, Capaian } from '@/lib/store';
 import { calculateAnnualKpiForUnit } from '@/lib/annualKpiCalculator';
 import DynamicTableBuilder from './DynamicTableBuilder';
+import ReportCoverPage from './ReportCoverPage';
 import IndicatorTrendCard, { FULL_MONTHS_TIMELINE } from '@/components/IndicatorTrendCard';
 import { generateUnitReportDocx, generateUnitReportPdf } from '@/lib/unitReportExportGenerator';
 import {
@@ -237,10 +238,10 @@ export default function UnitReportForm({
     }
   };
 
-  const handleDownloadUnitPdf = () => {
+  const handleDownloadUnitPdf = async () => {
     setExportingFormat('pdf');
     try {
-      generateUnitReportPdf(buildUnitExportPayload());
+      await generateUnitReportPdf(buildUnitExportPayload());
       Swal.fire({
         toast: true,
         position: 'top-end',
@@ -2114,6 +2115,9 @@ function UnitPrintableDocument({
 
   return (
     <div className="bg-white rounded-2xl p-6 sm:p-10 border border-slate-200/90 shadow-md w-full max-w-4xl min-w-0 mx-auto space-y-8 font-sans text-slate-800 print:border-none print:shadow-none print:p-0 print:max-w-none print:space-y-6 print:text-black">
+      {/* COVER DEPAN RESMI LAPORAN UNIT */}
+      <ReportCoverPage isSection={false} unitName={unit.name} year={report.report_year} />
+
       {/* KOP SURAT RESMI RSUD AL-MULK */}
       <div className="border-b-4 border-double border-slate-900 pb-3 text-center space-y-1">
         <h3 className="text-xs sm:text-sm font-bold tracking-widest text-slate-800 uppercase">

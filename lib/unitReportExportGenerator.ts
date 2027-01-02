@@ -33,6 +33,7 @@ import {
   AnnualKpiSummaryItem
 } from './annualReportTypes';
 import { MasterUnit } from './units';
+import { buildDocxCoverSection, renderCoverImageWithText } from './coverPageHelper';
 import { Indikator, Capaian, Pengaturan, getJenisPengukuran } from './store';
 import { getSubmittedMonthlyCapaianMap } from './annualKpiCalculator';
 
@@ -825,54 +826,62 @@ export async function generateUnitReportDocx(payload: UnitReportExportPayload) {
     })
   );
 
-  const doc = new Document({
-    sections: [
-      {
-        properties: {
-          page: {
-            margin: {
-              top: convertInchesToTwip(0.75),
-              right: convertInchesToTwip(0.75),
-              bottom: convertInchesToTwip(0.75),
-              left: convertInchesToTwip(0.75)
-            }
-          }
-        },
-        headers: {
-          default: new Header({
-            children: [
-              new Paragraph({
-                alignment: AlignmentType.RIGHT,
-                children: [
-                  new TextRun({
-                    text: `Laporan Tahunan Unit ${unit.name} - RSUD Al-Mulk ${year}`,
-                    size: 16,
-                    color: '888888',
-                    font: bodyFont
-                  })
-                ]
-              })
-            ]
-          })
-        },
-        footers: {
-          default: new Footer({
-            children: [
-              new Paragraph({
-                alignment: AlignmentType.CENTER,
-                children: [
-                  new TextRun({ text: 'Halaman ', size: 16, color: '888888' }),
-                  new TextRun({ children: [PageNumber.CURRENT], size: 16, color: '888888' }),
-                  new TextRun({ text: ' dari ', size: 16, color: '888888' }),
-                  new TextRun({ children: [PageNumber.TOTAL_PAGES], size: 16, color: '888888' })
-                ]
-              })
-            ]
-          })
-        },
-        children
+  const coverRendered = await renderCoverImageWithText({
+    isSection: false,
+    unitName: unit.name,
+    year
+  });
+
+  const mainSection = {
+    properties: {
+      page: {
+        margin: {
+          top: convertInchesToTwip(0.75),
+          right: convertInchesToTwip(0.75),
+          bottom: convertInchesToTwip(0.75),
+          left: convertInchesToTwip(0.75)
+        }
       }
-    ]
+    },
+    headers: {
+      default: new Header({
+        children: [
+          new Paragraph({
+            alignment: AlignmentType.RIGHT,
+            children: [
+              new TextRun({
+                text: `Laporan Tahunan Unit ${unit.name} - RSUD Al-Mulk ${year}`,
+                size: 16,
+                color: '888888',
+                font: bodyFont
+              })
+            ]
+          })
+        ]
+      })
+    },
+    footers: {
+      default: new Footer({
+        children: [
+          new Paragraph({
+            alignment: AlignmentType.CENTER,
+            children: [
+              new TextRun({ text: 'Halaman ', size: 16, color: '888888' }),
+              new TextRun({ children: [PageNumber.CURRENT], size: 16, color: '888888' }),
+              new TextRun({ text: ' dari ', size: 16, color: '888888' }),
+              new TextRun({ children: [PageNumber.TOTAL_PAGES], size: 16, color: '888888' })
+            ]
+          })
+        ]
+      })
+    },
+    children
+  };
+
+  const doc = new Document({
+    sections: coverRendered
+      ? [buildDocxCoverSection(coverRendered.arrayBuffer), mainSection]
+      : [mainSection]
   });
 
   const blob = await Packer.toBlob(doc);
@@ -883,7 +892,7 @@ export async function generateUnitReportDocx(payload: UnitReportExportPayload) {
  * Generates and downloads an official PDF Annual Report for a single unit,
  * including single-column 12-month KPI trend charts for every indicator.
  */
-export function generateUnitReportPdf(payload: UnitReportExportPayload) {
+export async function generateUnitReportPdf(payload: UnitReportExportPayload) {
   const {
     unit,
     profile,
@@ -958,6 +967,19 @@ export function generateUnitReportPdf(payload: UnitReportExportPayload) {
     });
     currentY += 3;
   };
+
+  // COVER DEPAN RESMI LAPORAN UNIT
+  const coverRendered = await renderCoverImageWithText({
+    isSection: false,
+    unitName: unit.name,
+    year
+  });
+  if (coverRendered) {
+    doc.addImage(coverRendered.dataUrl, 'PNG', 0, 0, pageWidth, pageHeight);
+    doc.addPage();
+    currentY = 18;
+    addPageHeaderFooter();
+  }
 
   // KOP SURAT
   doc.setFont('helvetica', 'bold');
