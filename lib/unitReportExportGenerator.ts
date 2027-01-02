@@ -587,17 +587,21 @@ export async function generateUnitReportDocx(payload: UnitReportExportPayload) {
       children.push(h2(`3.${tIdx + 1} ${tbl.table_title}`));
       const cols = tbl.columns_definition || [];
       const rows = tbl.rows_data || [];
+      const hasNoCol = cols.some(c => /^(no|nomor)\.?$/i.test((c.label || '').trim()));
       if (cols.length > 0) {
         const tRows = [
           new TableRow({
-            children: [tableCell('No', true, 6, AlignmentType.CENTER), ...cols.map(c => tableCell(c.label, true))]
+            children: [
+              ...(!hasNoCol ? [tableCell('No', true, 6, AlignmentType.CENTER)] : []),
+              ...cols.map(c => tableCell(c.label, true))
+            ]
           })
         ];
         rows.forEach((r, rIdx) => {
           tRows.push(
             new TableRow({
               children: [
-                tableCell(String(rIdx + 1), false, 6, AlignmentType.CENTER),
+                ...(!hasNoCol ? [tableCell(String(rIdx + 1), false, 6, AlignmentType.CENTER)] : []),
                 ...cols.map(c => tableCell(r[c.key] !== undefined && r[c.key] !== null ? String(r[c.key]) : '-'))
               ]
             })
@@ -1129,12 +1133,13 @@ export async function generateUnitReportPdf(payload: UnitReportExportPayload) {
 
       const cols = tbl.columns_definition || [];
       const rows = tbl.rows_data || [];
+      const hasNoCol = cols.some(c => /^(no|nomor)\.?$/i.test((c.label || '').trim()));
       if (cols.length > 0) {
         autoTable(doc, {
           startY: currentY,
-          head: [['No', ...cols.map(c => c.label)]],
+          head: [[...(!hasNoCol ? ['No'] : []), ...cols.map(c => c.label)]],
           body: rows.map((r, rIdx) => [
-            rIdx + 1,
+            ...(!hasNoCol ? [rIdx + 1] : []),
             ...cols.map(c => (r[c.key] !== undefined && r[c.key] !== null ? String(r[c.key]) : '-'))
           ]),
           headStyles: { fillColor: [4, 120, 87], fontSize: 7.5 },

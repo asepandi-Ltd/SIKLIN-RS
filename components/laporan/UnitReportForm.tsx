@@ -2292,7 +2292,11 @@ function UnitPrintableDocument({
         </h2>
         <div className="space-y-4 text-xs leading-relaxed text-slate-700 print:text-black">
           {programTables.length > 0 ? (
-            programTables.map((tbl, tIdx) => (
+            programTables.map((tbl, tIdx) => {
+              const hasNoCol = tbl.columns_definition.some(c =>
+                /^(no|nomor)\.?$/i.test((c.label || '').trim())
+              );
+              return (
               <div key={tbl.id} className="space-y-2">
                 <div className="flex items-center justify-between">
                   <h4 className="font-bold text-slate-900">
@@ -2304,7 +2308,7 @@ function UnitPrintableDocument({
                   <table className="w-full text-left text-[11px]">
                     <thead className="bg-slate-100 font-bold border-b border-slate-200 text-slate-800">
                       <tr>
-                        <th className="p-2 w-8 text-center">No</th>
+                        {!hasNoCol && <th className="p-2 w-8 text-center">No</th>}
                         {tbl.columns_definition.map((col, cIdx) => {
                           const colKey = col.key || (col as any).id || `col-${cIdx}`;
                           return (
@@ -2319,7 +2323,7 @@ function UnitPrintableDocument({
                       {tbl.rows_data && tbl.rows_data.length > 0 ? (
                         tbl.rows_data.map((row, rIdx) => (
                           <tr key={row.id || rIdx}>
-                            <td className="p-2 text-center text-slate-500">{rIdx + 1}</td>
+                            {!hasNoCol && <td className="p-2 text-center text-slate-500">{rIdx + 1}</td>}
                             {tbl.columns_definition.map((col, cIdx) => {
                               const colKey = col.key || (col as any).id || `col-${cIdx}`;
                               const val = row[colKey] !== undefined ? row[colKey] : (row as any).col_values?.[colKey];
@@ -2333,7 +2337,7 @@ function UnitPrintableDocument({
                         ))
                       ) : (
                         <tr>
-                          <td colSpan={tbl.columns_definition.length + 1} className="p-3 text-center text-slate-400">
+                          <td colSpan={tbl.columns_definition.length + (hasNoCol ? 0 : 1)} className="p-3 text-center text-slate-400">
                             Belum ada baris data kegiatan.
                           </td>
                         </tr>
@@ -2357,7 +2361,8 @@ function UnitPrintableDocument({
                   </div>
                 )}
               </div>
-            ))
+              );
+            })
           ) : (
             <p className="italic text-slate-500">
               Kegiatan operasional pelayanan unit berjalan secara teratur sesuai Standar Prosedur Operasional (SPO) dan pedoman teknis yang berlaku di lingkungan UOBK RSUD Al-Mulk.
